@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Keep these targets in sync with the static anchors. Empty targets show as coming soon. -->
+<script>
+  window.USPACE_CONFIG = {
+    arxivId: "",
+    links: {
+      paper: "",
+      code: "https://github.com/H-EmbodVis/Uspace",
+      model4B: "https://huggingface.co/Catalan258/Uspace-4B",
+      model9B: "https://huggingface.co/Catalan258/Uspace-9B",
+      demo: ""
+    }
+  };
+</script>
+<!-- ================================== end of CONFIG ================================== -->
+
+<title>Uspace</title>
+<meta name="description" content="Uspace unifies online spatial understanding and 3D reconstruction in a single MLLM: per-frame depth and camera pose from the model's own hidden states, plus streaming spatial question answering.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Uspace: One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction">
+<meta property="og:description" content="One MLLM that reconstructs the scene it is watching and answers spatial questions about it, online.">
+<meta property="og:url" content="https://h-embodvis.github.io/Uspace/">
+<meta property="og:image" content="https://h-embodvis.github.io/Uspace/static/images/og_image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Uspace: One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction">
+<meta name="twitter:description" content="One MLLM that reconstructs the scene it is watching and answers spatial questions about it, online.">
+<meta name="twitter:image" content="https://h-embodvis.github.io/Uspace/static/images/og_image.jpg">
+<link rel="icon" type="image/svg+xml" href="static/images/favicon.svg">
+<meta name="theme-color" content="#080c16">
+<link rel="stylesheet" href="static/css/style.css">
+<script>
+  document.documentElement.classList.add("js");
+  /* The stage's default stream is loaded by main.js. Until it is in, the Fig. 1 frames written in the markup are not
+     needed: this class keeps them without a box, so those (lazy) images are not fetched. ?scene=fig1 shows them. */
+  if (!/[?&]scene=fig1(&|$)/.test(location.search)) document.documentElement.classList.add("stream-pending");
+  /* debug: ?theme=dark|light forces a colour scheme (screenshots) */
+  (function (m) { if (m) document.documentElement.setAttribute("data-theme", m[1]); })(location.search.match(/[?&]theme=(dark|light)/));
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- The wordmark, defined once (navigation, title, footer). Colours: currentColor for the letters and the U,
+     --logo-2 / --logo-3 for the two accent layers of the U. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><g id="uspace-wordmark"><path d="M1524.8,-892.6 L1523.6,-878.1 L1522.0,-863.7 L1520.0,-849.4 L1517.7,-835.1 L1515.1,-820.8 L1512.1,-806.6 L1508.7,-792.5 L1505.0,-778.5 L1501.0,-764.6 L1496.6,-750.8 L1491.9,-737.1 L1486.8,-723.5 L1481.5,-710.1 L1475.7,-696.7 L1469.7,-683.6 L1463.4,-670.5 L1456.7,-657.7 L1449.7,-645.0 L1442.4,-632.5 L1434.8,-620.1 L1426.9,-608.0 L1418.7,-596.0 L1410.2,-584.3 L1401.4,-572.8 L1392.4,-561.5 L1383.1,-550.4 L1373.5,-539.5 L1363.6,-528.9 L1356.8,-521.9 L1361.1,-532.6 L1366.5,-547.3 L1371.7,-562.2 L1376.4,-577.2 L1380.8,-592.3 L1384.8,-607.5 L1388.4,-622.8 L1391.7,-638.2 L1394.6,-653.6 L1397.1,-669.2 L1399.2,-684.8 L1400.9,-700.4 L1402.3,-716.1 L1403.2,-731.8 L1403.8,-747.5 L1404.0,-762.9 L1404.0,-1663.2 L1123.2,-1663.2 L1123.2,-1785.6 L1526.4,-1785.6 L1526.4,-936.0 L1526.2,-921.5 L1525.7,-907.0 L1524.8,-892.6 Z" class="logo-l3" fill-rule="evenodd"/><path d="M1352.0,-719.8 L1350.8,-705.3 L1349.2,-690.9 L1347.2,-676.6 L1344.9,-662.3 L1342.3,-648.0 L1339.3,-633.8 L1335.9,-619.7 L1332.2,-605.7 L1328.2,-591.8 L1323.8,-578.0 L1319.1,-564.3 L1314.0,-550.7 L1308.7,-537.3 L1302.9,-523.9 L1296.9,-510.8 L1290.6,-497.7 L1283.9,-484.9 L1276.9,-472.2 L1269.6,-459.7 L1262.0,-447.3 L1254.1,-435.2 L1245.9,-423.2 L1237.4,-411.5 L1228.6,-400.0 L1219.6,-388.7 L1210.3,-377.6 L1200.7,-366.7 L1190.8,-356.1 L1184.0,-349.1 L1188.3,-359.8 L1193.7,-374.5 L1198.9,-389.4 L1203.6,-404.4 L1208.0,-419.5 L1212.0,-434.7 L1215.6,-450.0 L1218.9,-465.4 L1221.8,-480.8 L1224.3,-496.4 L1226.4,-512.0 L1228.1,-527.6 L1229.5,-543.3 L1230.4,-559.0 L1231.0,-574.7 L1231.2,-590.1 L1231.2,-1490.4 L950.4,-1490.4 L950.4,-1612.8 L1353.6,-1612.8 L1353.6,-763.2 L1353.4,-748.7 L1352.9,-734.2 L1352.0,-719.8 Z" class="logo-l2" fill-rule="evenodd"/><path d="M1180.1,-561.4 L1179.2,-547.0 L1178.0,-532.5 L1176.4,-518.1 L1174.4,-503.8 L1172.1,-489.5 L1169.5,-475.2 L1166.5,-461.0 L1163.1,-446.9 L1159.4,-432.9 L1155.4,-419.0 L1151.0,-405.2 L1146.3,-391.5 L1141.2,-377.9 L1135.9,-364.5 L1130.1,-351.1 L1124.1,-338.0 L1117.8,-324.9 L1111.1,-312.1 L1104.1,-299.4 L1096.8,-286.9 L1089.2,-274.5 L1081.3,-262.4 L1073.1,-250.4 L1064.6,-238.7 L1055.8,-227.2 L1046.8,-215.9 L1037.5,-204.8 L1027.9,-193.9 L1018.0,-183.3 L1007.9,-172.9 L997.5,-162.8 L986.9,-152.9 L976.0,-143.3 L964.9,-134.0 L953.6,-125.0 L942.1,-116.2 L930.4,-107.7 L918.4,-99.5 L906.3,-91.6 L893.9,-84.0 L881.4,-76.7 L868.7,-69.7 L855.9,-63.0 L842.8,-56.7 L829.7,-50.7 L816.3,-44.9 L802.9,-39.6 L789.3,-34.5 L775.6,-29.8 L761.8,-25.4 L747.9,-21.4 L733.9,-17.7 L719.8,-14.3 L705.6,-11.3 L691.3,-8.7 L677.0,-6.4 L662.7,-4.4 L648.3,-2.8 L633.8,-1.6 L619.4,-0.7 L604.9,-0.2 L590.4,-0.0 L575.9,-0.2 L561.4,-0.7 L547.0,-1.6 L532.5,-2.8 L518.1,-4.4 L503.8,-6.4 L489.5,-8.7 L475.2,-11.3 L461.0,-14.3 L446.9,-17.7 L432.9,-21.4 L419.0,-25.4 L405.2,-29.8 L391.5,-34.5 L377.9,-39.6 L364.5,-44.9 L351.1,-50.7 L338.0,-56.7 L324.9,-63.0 L312.1,-69.7 L299.4,-76.7 L286.9,-84.0 L274.5,-91.6 L262.4,-99.5 L250.4,-107.7 L238.7,-116.2 L227.2,-125.0 L215.9,-134.0 L204.8,-143.3 L193.9,-152.9 L183.3,-162.8 L172.9,-172.9 L162.8,-183.3 L152.9,-193.9 L143.3,-204.8 L134.0,-215.9 L125.0,-227.2 L116.2,-238.7 L107.7,-250.4 L99.5,-262.4 L91.6,-274.5 L84.0,-286.9 L76.7,-299.4 L69.7,-312.1 L63.0,-324.9 L56.7,-338.0 L50.7,-351.1 L44.9,-364.5 L39.6,-377.9 L34.5,-391.5 L29.8,-405.2 L25.4,-419.0 L21.4,-432.9 L17.7,-446.9 L14.3,-461.0 L11.3,-475.2 L8.7,-489.5 L6.4,-503.8 L4.4,-518.1 L2.8,-532.5 L1.6,-547.0 L0.7,-561.4 L0.2,-575.9 L0.0,-590.4 L0.0,-1440.0 L403.2,-1440.0 L403.2,-590.4 L403.3,-585.8 L403.4,-581.2 L403.7,-576.6 L404.1,-572.1 L404.6,-567.5 L405.2,-562.9 L406.0,-558.4 L406.8,-553.9 L407.7,-549.4 L408.8,-544.9 L410.0,-540.5 L411.3,-536.1 L412.6,-531.7 L414.1,-527.3 L415.7,-523.0 L417.4,-518.8 L419.3,-514.5 L421.2,-510.4 L423.2,-506.2 L425.3,-502.2 L427.5,-498.1 L429.8,-494.2 L432.2,-490.2 L434.7,-486.4 L437.3,-482.6 L440.0,-478.9 L442.8,-475.2 L445.7,-471.6 L448.7,-468.1 L451.7,-464.7 L454.8,-461.3 L458.0,-458.0 L461.3,-454.8 L464.7,-451.7 L468.1,-448.7 L471.6,-445.7 L475.2,-442.8 L478.9,-440.0 L482.6,-437.3 L486.4,-434.7 L490.2,-432.2 L494.2,-429.8 L498.1,-427.5 L502.2,-425.3 L506.2,-423.2 L510.4,-421.2 L514.5,-419.3 L518.8,-417.4 L523.0,-415.7 L527.3,-414.1 L531.7,-412.6 L536.1,-411.3 L540.5,-410.0 L544.9,-408.8 L549.4,-407.7 L553.9,-406.8 L558.4,-406.0 L562.9,-405.2 L567.5,-404.6 L572.1,-404.1 L576.6,-403.7 L581.2,-403.4 L585.8,-403.3 L590.4,-403.2 L595.0,-403.3 L599.6,-403.4 L604.2,-403.7 L608.7,-404.1 L613.3,-404.6 L617.9,-405.2 L622.4,-406.0 L626.9,-406.8 L631.4,-407.7 L635.9,-408.8 L640.3,-410.0 L644.7,-411.3 L649.1,-412.6 L653.5,-414.1 L657.8,-415.7 L662.0,-417.4 L666.3,-419.3 L670.4,-421.2 L674.6,-423.2 L678.6,-425.3 L682.7,-427.5 L686.6,-429.8 L690.6,-432.2 L694.4,-434.7 L698.2,-437.3 L701.9,-440.0 L705.6,-442.8 L709.2,-445.7 L712.7,-448.7 L716.1,-451.7 L719.5,-454.8 L722.8,-458.0 L726.0,-461.3 L729.1,-464.7 L732.1,-468.1 L735.1,-471.6 L738.0,-475.2 L740.8,-478.9 L743.5,-482.6 L746.1,-486.4 L748.6,-490.2 L751.0,-494.2 L753.3,-498.1 L755.5,-502.2 L757.6,-506.2 L759.6,-510.4 L761.5,-514.5 L763.4,-518.8 L765.1,-523.0 L766.7,-527.3 L768.2,-531.7 L769.5,-536.1 L770.8,-540.5 L772.0,-544.9 L773.1,-549.4 L774.0,-553.9 L774.8,-558.4 L775.6,-562.9 L776.2,-567.5 L776.7,-572.1 L777.1,-576.6 L777.4,-581.2 L777.5,-585.8 L777.6,-590.4 L777.6,-1440.0 L1180.8,-1440.0 L1180.8,-590.4 L1180.6,-575.9 L1180.1,-561.4 Z" fill="currentColor" fill-rule="evenodd"/><path transform="translate(1566.4,0) scale(1,-1)" d="M557.332763671875 -29.6666259765625Q356.83319091796875 -29.6666259765625 232.08328247070312 60.1663818359375Q107.3333740234375 149.9993896484375 80 313.33203125L325.99609375 350.9981689453125Q344.6629638671875 270.9976806640625 409.99713134765625 225.16400146484375Q475.331298828125 179.330322265625 574.3323974609375 179.330322265625Q660.5005493164062 179.330322265625 708.2514953613281 213.58102416992188Q756.00244140625 247.83172607421875 756.00244140625 308.3328857421875Q756.00244140625 344.83343505859375 738.3355712890625 367.33380126953125Q720.668701171875 389.83416748046875 661.8349609375 410.83441162109375Q603.001220703125 431.83465576171875 481.0006103515625 464.3348388671875Q345.33349609375 499.6683349609375 265.2500305175781 541.2516174316406Q185.16656494140625 582.8348999023438 150.24990844726562 639.834716796875Q115.333251953125 696.8345336914062 115.333251953125 778.0009765625Q115.333251953125 879.0006103515625 167.9998779296875 953.7503967285156Q220.66650390625 1028.5001831054688 316.0830383300781 1069.2500915527344Q411.49957275390625 1110 540.3326416015625 1110Q665.9991455078125 1110 763.5824279785156 1070.9166564941406Q861.1657104492188 1031.8333129882812 921.3323364257812 960.0833435058594Q981.4989624023438 888.3333740234375 994.66552734375 791.33349609375L748.66943359375 747.0008544921875Q739.669189453125 815.8352661132812 686.0848083496094 855.9192199707031Q632.5004272460938 896.003173828125 544.3323974609375 901.0030517578125Q459.3311767578125 905.5029907226562 407.1636962890625 875.1690063476562Q354.9962158203125 844.8350219726562 354.9962158203125 790.3341064453125Q354.9962158203125 758.5003051757812 376.0797424316406 736.5832824707031Q397.16326904296875 714.666259765625 460.4134826660156 692.9993896484375Q523.6636962890625 671.33251953125 649.9970703125 639.33251953125Q779.4978637695312 605.8323364257812 856.6648559570312 563.4156799316406Q933.8318481445312 520.9990234375 968.2485656738281 462.0824279785156Q1002.665283203125 403.16583251953125 1002.665283203125 319.33251953125Q1002.665283203125 156.49957275390625 884.3321533203125 63.416473388671875Q765.9990234375 -29.6666259765625 557.332763671875 -29.6666259765625Z" fill="currentColor"/><path transform="translate(2599.4,0) scale(1,-1)" d="M658.665283203125 -30Q500.6656494140625 -30 393.9991455078125 45.16668701171875Q287.3326416015625 120.3333740234375 233.166015625 249.41671752929688Q178.9993896484375 378.50006103515625 178.9993896484375 540.3333740234375Q178.9993896484375 702.666748046875 232.83270263671875 831.5834045410156Q286.666015625 960.5000610351562 391.4159851074219 1035.2500305175781Q496.16595458984375 1110 649.6658935546875 1110Q802.9990234375 1110 915.7487487792969 1035.7499694824219Q1028.4984741210938 961.4999389648438 1090.2482604980469 832.9165954589844Q1151.998046875 704.333251953125 1151.998046875 540.3333740234375Q1151.998046875 378.3333740234375 1090.9148864746094 249.25003051757812Q1029.8317260742188 120.16668701171875 919.0818786621094 45.083343505859375Q808.33203125 -30 658.665283203125 -30ZM138.3333740234375 -480V1080H351.330078125V321.6644287109375H380.662841796875V-480ZM621.99951171875 185.6634521484375Q716.1669311523438 185.6634521484375 776.9175109863281 232.9971923828125Q837.6680908203125 280.3309326171875 867.3350830078125 360.8316650390625Q897.0020751953125 441.3323974609375 897.0020751953125 540.3333740234375Q897.0020751953125 638.3343505859375 866.7518005371094 718.6683959960938Q836.5015258789062 799.00244140625 773.7510070800781 846.6694946289062Q711.00048828125 894.3365478515625 613.6663818359375 894.3365478515625Q521.8322143554688 894.3365478515625 463.83154296875 849.8361206054688Q405.83087158203125 805.335693359375 378.5804748535156 725.4183044433594Q351.330078125 645.5009155273438 351.330078125 540.3333740234375Q351.330078125 435.49920654296875 378.49713134765625 355.4151306152344Q405.6641845703125 275.3310546875 465.33148193359375 230.49725341796875Q524.998779296875 185.6634521484375 621.99951171875 185.6634521484375Z" fill="currentColor"/><path transform="translate(3781.4,0) scale(1,-1)" d="M442.3336181640625 -30Q324.666748046875 -30 243.75003051757812 14.416656494140625Q162.83331298828125 58.83331298828125 121.41665649414062 132.91659545898438Q80 206.9998779296875 80 295.999755859375Q80 374.33349609375 106.08370971679688 436.4168395996094Q132.16741943359375 498.50018310546875 186.25106811523438 544.0832824707031Q240.334716796875 589.6663818359375 325.6678466796875 618.9993896484375Q391.335205078125 640.4993286132812 478.4190368652344 657.0826110839844Q565.5028686523438 673.6658935546875 668.1692504882812 688.2491149902344Q770.8356323242188 702.8323364257812 883.333984375 719.6654052734375L796.668701171875 671.332763671875Q797.5021362304688 783.1680297851562 746.7515563964844 836.2523498535156Q696.0009765625 889.336669921875 574.666015625 889.336669921875Q501.997802734375 889.336669921875 434.0807800292969 855.0860290527344Q366.16375732421875 820.8353881835938 338.9969482421875 738.3343505859375L118.666748046875 807.333251953125Q158.83331298828125 944.000244140625 271.5832824707031 1027.0001220703125Q384.333251953125 1110 575.332763671875 1110Q719.4995727539062 1110 828.666015625 1063.1663208007812Q937.8324584960938 1016.3326416015625 991.33203125 908.9993896484375Q1020.3316650390625 852.3331298828125 1026.3316650390625 792.8331909179688Q1032.3316650390625 733.333251953125 1032.3316650390625 662.6669921875V0H821.0015869140625V234.3348388671875L856.001708984375 195.6690673828125Q783.00244140625 79.16815185546875 685.4183654785156 24.584075927734375Q587.8342895507812 -30 442.3336181640625 -30ZM489.9990234375 162.3306884765625Q571.9998779296875 162.3306884765625 629.833984375 191.41433715820312Q687.6680908203125 220.49798583984375 722.3352661132812 262.0822448730469Q757.00244140625 303.66650390625 768.669189453125 341.3349609375Q787.5022583007812 387.335205078125 790.4188537597656 446.7519836425781Q793.33544921875 506.16876220703125 793.33544921875 543.335205078125L867.334716796875 521.0015869140625Q757.66943359375 503.50189208984375 679.5857238769531 490.8353271484375Q601.5020141601562 478.16876220703125 545.8341674804688 466.7520446777344Q490.16632080078125 455.3353271484375 446.9986572265625 441.0018310546875Q405.49847412109375 425.6685791015625 376.4145812988281 405.9184265136719Q347.3306884765625 386.16827392578125 331.8302001953125 360.0010986328125Q316.3297119140625 333.83392333984375 316.3297119140625 298.9996337890625Q316.3297119140625 259.49932861328125 336.0798645019531 228.58212280273438Q355.83001708984375 197.6649169921875 394.4139099121094 179.997802734375Q432.997802734375 162.3306884765625 489.9990234375 162.3306884765625Z" fill="currentColor"/><path transform="translate(4883.4,0) scale(1,-1)" d="M608.9991455078125 -30Q442.16595458984375 -30 323.99951171875 44.49993896484375Q205.83306884765625 118.9998779296875 143.16656494140625 247.91653442382812Q80.50006103515625 376.83319091796875 80 540Q80.50006103515625 705.5001831054688 145.33319091796875 834.33349609375Q210.16632080078125 963.1668090820312 329.16607666015625 1036.5834045410156Q448.16583251953125 1110 612.3323974609375 1110Q796.4982299804688 1110 923.9979858398438 1017.6671752929688Q1051.4977416992188 925.3343505859375 1089.6646728515625 765.335205078125L849.6685791015625 699.6693115234375Q822.1681518554688 787.0030517578125 757.0007934570312 835.669921875Q691.8334350585938 884.3367919921875 608.9991455078125 884.3367919921875Q514.664794921875 884.3367919921875 453.9974365234375 839.5030517578125Q393.330078125 794.6693115234375 364.3297119140625 716.835205078125Q335.329345703125 639.0010986328125 334.9959716796875 540Q335.49603271484375 385.83172607421875 404.4134826660156 290.7474670410156Q473.3309326171875 195.6632080078125 608.9991455078125 195.6632080078125Q705.4996948242188 195.6632080078125 760.8339233398438 239.83013916015625Q816.1681518554688 283.9970703125 844.3353271484375 366.664306640625L1089.6646728515625 312.3314208984375Q1040.1642456054688 147.332275390625 915.1646118164062 58.6661376953125Q790.1649780273438 -30 608.9991455078125 -30Z" fill="currentColor"/><path transform="translate(5984.4,0) scale(1,-1)" d="M630.665283203125 -30Q466.83221435546875 -30 342.99920654296875 41.083282470703125Q219.16619873046875 112.16656494140625 149.58309936523438 238.08328247070312Q80 364 80 528.3336181640625Q80 705.3336181640625 148.24978637695312 835.8335571289062Q216.49957275390625 966.33349609375 337.4159851074219 1038.166748046875Q458.3323974609375 1110 617.332275390625 1110Q784.8319702148438 1110 902.331787109375 1031.6668701171875Q1019.8316040039062 953.333740234375 1077.0816345214844 810.333984375Q1134.3316650390625 667.334228515625 1120.1653442382812 472.667724609375H881.0023193359375V560.666259765625Q880.002197265625 737.0009765625 819.0011596679688 818.168701171875Q758.0001220703125 899.33642578125 627.33203125 899.33642578125Q479.49761962890625 899.33642578125 407.2467956542969 807.6688842773438Q334.9959716796875 716.0013427734375 334.9959716796875 540Q334.9959716796875 375.6650390625 407.2467956542969 285.66412353515625Q479.49761962890625 195.6632080078125 617.332275390625 195.6632080078125Q706.3333740234375 195.6632080078125 770.6676025390625 235.3304443359375Q835.0018310546875 274.9976806640625 870.00244140625 349.6654052734375L1108.3316650390625 277.99951171875Q1046.4982299804688 131.6663818359375 916.7484436035156 50.83319091796875Q786.9986572265625 -30 630.665283203125 -30ZM258.9969482421875 472.667724609375V654.9986572265625H1002.3336181640625V472.667724609375Z" fill="currentColor"/></g></defs></svg>
+
+<!-- ============================== Navigation ============================== -->
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="Uspace, back to top"><svg class="brand-logo" viewBox="-40 -1825.6 7187.4 2345.6" aria-hidden="true" focusable="false"><use href="#uspace-wordmark"/></svg></a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#method">Method</a>
+      <a href="#spatial">Understanding</a>
+      <a href="#reconstruction">Reconstruction</a>
+      <a href="#efficiency">Efficiency</a>
+      <a href="#bibtex">Cite</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="nav-btn" data-link="code" href="https://github.com/H-EmbodVis/Uspace" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg><span>Code</span></a>
+      <a class="nav-btn solid soon" data-link="paper" aria-disabled="true"><span>Paper</span><svg class="ext" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<!-- ============================== Hero ============================== -->
+<div class="opening on-dark" id="opening">
+<header class="hero" id="top">
+<svg class="hero-art" viewBox="0 0 900 520" preserveAspectRatio="xMaxYMin slice" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="ha-fade" cx="62%" cy="58%" r="62%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <mask id="ha-mask"><rect width="900" height="520" fill="url(#ha-fade)"/></mask>
+  </defs>
+  <g mask="url(#ha-mask)">
+    <path class="ha-grid" d="M560,170 L-1500,520 M560,170 L-1330,520 M560,170 L-1160,520 M560,170 L-990,520 M560,170 L-820,520 M560,170 L-650,520 M560,170 L-480,520 M560,170 L-310,520 M560,170 L-140,520 M560,170 L30,520 M560,170 L200,520 M560,170 L370,520 M560,170 L540,520 M560,170 L710,520 M560,170 L880,520 M560,170 L1050,520 M560,170 L1220,520 M560,170 L1390,520 M560,170 L1560,520 M560,170 L1730,520 M560,170 L1900,520 M560,170 L2070,520 M560,170 L2240,520 M560,170 L2410,520 M560,170 L2580,520 M0,173.5 L900,173.5 M0,184.9 L900,184.9 M0,204.8 L900,204.8 M0,233.8 L900,233.8 M0,271.9 L900,271.9 M0,319.4 L900,319.4 M0,376.5 L900,376.5 M0,443.3 L900,443.3 M0,520.0 L900,520.0"/>
+  </g>
+</svg>
+  <div class="wrap hero-grid">
+    <div class="hero-main">
+      <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Streaming spatial reasoning<span class="eb-sep" aria-hidden="true">/</span>Online 3D reconstruction</p>
+      <h1 class="title"><span class="wordmark"><svg class="logo" viewBox="-40 -1825.6 7187.4 2345.6" aria-hidden="true" focusable="false"><use href="#uspace-wordmark"/></svg><span class="sr-only">Uspace</span></span><span class="sr-only">: </span><span class="subtitle">One Native MLLM to Unify <em>Streaming Spatial Reasoning</em> and <em>Reconstruction</em></span></h1>
+    </div>
+    <div class="hero-side">
+      <p class="hero-lede">One MLLM that reconstructs the scene it is watching and answers spatial questions about it, online.</p>
+      <nav class="links" aria-label="Paper resources">
+        <a class="btn btn-primary soon" data-link="paper" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Paper</a>
+        <a class="btn" data-link="code" href="https://github.com/H-EmbodVis/Uspace" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>Code</a>
+        <a class="btn" data-link="model4B" aria-label="Uspace-4B on Hugging Face" href="https://huggingface.co/Catalan258/Uspace-4B" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>4B</a>
+        <a class="btn" data-link="model9B" aria-label="Uspace-9B on Hugging Face" href="https://huggingface.co/Catalan258/Uspace-9B" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/></svg>9B</a>
+        <a class="btn soon" data-link="demo" aria-disabled="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor"/></svg>Demo</a>
+      </nav>
+    </div>
+    <div class="people">
+      <p class="names">
+        <span>Yiran Guan<sup><span class="a1">1</span>*</sup>,</span> <span>Cheng Wang<sup><span class="a1">1</span>*</sup>,</span> <span>Yuhan Liu<sup><span class="a2">2</span></sup>,</span>
+<span>Pei Fu<sup><span class="a2">2</span></sup>,</span> <span>Zhenbo Luo<sup><span class="a2">2</span></sup>,</span> <span>Jian Luan<sup><span class="a2">2</span></sup>,</span>
+<span>Dingkang Liang<sup><span class="a1">1</span></sup>,</span> <span>Xiang Bai<sup><span class="a1">1</span></sup></span>
+      </p>
+      <p class="affil"><span><sup><span class="a1">1</span></sup>VLR Lab, HUST</span> <span><sup><span class="a2">2</span></sup>SeerRay-Lab, Xiaomi Inc.</span> <span class="mark"><sup>*</sup>Equal contribution</span></p>
+    </div>
+  </div>
+</header>
+
+<!-- ============================== The stream ==============================
+     NOTE: with JS the stage is rebuilt from static/data/stream_G.js (same video, 16..29 s; see SCENE in main.js);
+     the markup below is the 19..29 s clip of the paper figure, kept as the no-JS fallback and for ?scene=fig1.
+     Paper Fig. 1 (c) scene: a Stream3D-Bench video, one frame per second, stream time 19..29 s (t1..t4 = 19, 22, 24, 29 s; data-k / data-at / --k stay 0..10 = seconds after 19 s). Every depth map, camera and
+     answer is the model's own output; the dialogue is the one printed in the paper figure.
+     Plays by itself in a loop while it is on screen; the frame strip and the bar under it are one scrubber (drag, click
+     or arrow keys), and the button pauses. Reduced motion: final state, no autoplay (static/js/main.js, STREAM).
+     Debug hooks: ?t=4.5 (freeze at 4.5 s), ?static=1 (final state, no motion), ?flow=1 (no one-screen layout). -->
+<section class="stream" id="stream" aria-labelledby="stream-h">
+  <h2 class="sr-only" id="stream-h">Uspace on a video stream: depth, camera path, reconstruction and dialogue</h2>
+  <div class="stage" id="stage">
+    <div class="console">
+      <div class="console-bar">
+        <p class="console-title"><span class="rec" aria-hidden="true"></span>Live stream<span class="console-sub">Stream3D-Bench video</span></p>
+        <p class="console-key" aria-hidden="true"><span><i class="k-q"></i>Question</span><span><i class="k-a"></i>Answer</span><span><i class="k-w"></i>Standby</span></p>
+        <button class="replay" type="button" id="playpause" aria-pressed="false"><svg class="i-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><svg class="i-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.500 3.640A1 1 0 0 0 7 4.500z"/></svg><span id="playpause-label">Pause</span></button>
+      </div>
+    <div class="feed-col">
+      <figure class="feed" id="feed">
+        <div class="layer" data-k="0"><img loading="lazy" class="rgb" src="static/images/stream/f00.webp" alt="Frame at 19 s: a table with kettles in front of a whiteboard" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d00.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f00.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="1"><img loading="lazy" class="rgb" src="static/images/stream/f01.webp" alt="Frame at 20 s: the whiteboard and a wall clock" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d01.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f01.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="2"><img loading="lazy" class="rgb" src="static/images/stream/f02.webp" alt="Frame at 21 s: the clock above the whiteboard, a window to the right" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d02.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f02.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="3"><img loading="lazy" class="rgb" src="static/images/stream/f03.webp" alt="Frame at 22 s: the camera turns right towards a dark cabinet under the windows" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d03.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f03.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="4"><img loading="lazy" class="rgb" src="static/images/stream/f04.webp" alt="Frame at 23 s: the cabinet and a green stool" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d04.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f04.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="5"><img loading="lazy" class="rgb" src="static/images/stream/f05.webp" alt="Frame at 24 s: the table with books, the cabinet and green stools" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d05.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f05.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="6"><img loading="lazy" class="rgb" src="static/images/stream/f06.webp" alt="Frame at 25 s: green stools below the windows" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d06.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f06.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="7"><img loading="lazy" class="rgb" src="static/images/stream/f07.webp" alt="Frame at 26 s: the table corner, the cabinet and the stools" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d07.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f07.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="8"><img loading="lazy" class="rgb" src="static/images/stream/f08.webp" alt="Frame at 27 s: stools and an orange bench under the windows" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d08.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f08.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="9"><img loading="lazy" class="rgb" src="static/images/stream/f09.webp" alt="Frame at 28 s: windows above the stools and the bench" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d09.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f09.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <div class="layer" data-k="10"><img loading="lazy" class="rgb" src="static/images/stream/f10.webp" alt="Frame at 29 s: windows above a sofa" width="560" height="420"><div class="wipe"><div class="wipe-in"><img loading="lazy" src="static/images/stream/d10.webp" alt="" width="560" height="420"></div><i class="edge"></i></div><div class="mini"><img loading="lazy" src="static/images/stream/f10.webp" alt="" width="560" height="420"><span>Input frame</span></div></div>
+        <figcaption class="feed-tags"><span class="out">Predicted depth</span></figcaption>
+        <span class="clock" id="clock" aria-hidden="true">29 s</span>
+      </figure>
+      <p class="sr-only">Dialogue on the stream. At 19 s: &ldquo;Where have I moved in the last 8 s?&rdquo; Uspace: &ldquo;To the front-left.&rdquo; At 22 s: &ldquo;Where will the clock be in 7 s?&rdquo; Uspace stays on standby. At 24 s: &ldquo;How far is the cabinet?&rdquo; Uspace: &ldquo;2.6 m.&rdquo; At 29 s, Uspace answers the 22 s question: &ldquo;The clock is to your front-left.&rdquo;</p>
+      <ol class="chat" id="chat" aria-hidden="true">
+        <li class="msg q" data-at="0"><time>19 s</time><p>Where have I moved in the last 8 s?</p></li>
+        <li class="msg a" data-at="0"><time></time><p>To the front-left.</p></li>
+        <li class="msg q" data-at="3"><time>22 s</time><p>Where will the clock be in 7 s?</p></li>
+        <li class="msg silent" data-at="3" data-until="10"><time></time><p><span class="silent-word">&lt;standby&gt;</span><span class="wait" aria-hidden="true"><span class="wait-fill"></span></span></p></li>
+        <li class="msg q" data-at="5"><time>24 s</time><p>How far is the cabinet?</p></li>
+        <li class="msg a" data-at="5"><time></time><p>2.6 m.</p></li>
+        <li class="msg a late" data-at="10"><time>29 s</time><p>The clock is to your front-left.<small>asked at 22 s</small></p></li>
+      </ol>
+    </div>
+
+    <figure class="world" id="world">
+      <canvas class="bg" id="cloud-bg" aria-hidden="true"></canvas>
+      <canvas class="gl" id="cloud-gl" aria-hidden="true"></canvas>
+      <canvas class="ov" id="cloud-ov" role="img" aria-label="Online 3D reconstruction: points from each new frame join the scene and the predicted camera path extends through the room"></canvas>
+      <img class="fallback" id="cloud-fallback" src="static/images/stream/cloud.webp" width="1600" height="1119" alt="Online 3D reconstruction of the room at 29 s, with the predicted camera path" loading="lazy">
+      <span class="v-load">Loading the stream&hellip;</span>
+      <figcaption class="world-cap"><span class="world-tag">3D reconstruction and camera path</span><span class="drag-hint" id="drag-hint"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 3.5 0 1 0 18 0a9 3.5 0 1 0-18 0"/><path d="m17 18.5 2.5-2.2-3-1.3"/></svg>Drag to rotate</span></figcaption>
+    </figure>
+
+      <div class="reel-dock">
+    <div class="reel" id="reel">
+      <div class="reel-marks" aria-hidden="true">
+        <span class="qm" style="--k:0"></span><span class="am" style="--k:0"></span>
+        <span class="qm" style="--k:3"></span><span class="wait-span" style="--k:3;--k2:10"></span>
+        <span class="qm" style="--k:5"></span><span class="am" style="--k:5"></span>
+        <span class="am late" style="--k:10"></span>
+      </div>
+      <ol class="strip" aria-label="Frames of the stream">
+        <li><button type="button" data-k="0" aria-label="Show the stream at 19 s"><img loading="lazy" src="static/images/stream/f00.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="1" aria-label="Show the stream at 20 s"><img loading="lazy" src="static/images/stream/f01.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="2" aria-label="Show the stream at 21 s"><img loading="lazy" src="static/images/stream/f02.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="3" aria-label="Show the stream at 22 s"><img loading="lazy" src="static/images/stream/f03.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="4" aria-label="Show the stream at 23 s"><img loading="lazy" src="static/images/stream/f04.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="5" aria-label="Show the stream at 24 s"><img loading="lazy" src="static/images/stream/f05.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="6" aria-label="Show the stream at 25 s"><img loading="lazy" src="static/images/stream/f06.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="7" aria-label="Show the stream at 26 s"><img loading="lazy" src="static/images/stream/f07.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="8" aria-label="Show the stream at 27 s"><img loading="lazy" src="static/images/stream/f08.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="9" aria-label="Show the stream at 28 s"><img loading="lazy" src="static/images/stream/f09.webp" alt="" width="560" height="420"></button></li>
+        <li><button type="button" data-k="10" aria-label="Show the stream at 29 s"><img loading="lazy" src="static/images/stream/f10.webp" alt="" width="560" height="420"></button></li>
+      </ol>
+      <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Stream time in seconds; drag or use the arrow keys" aria-valuemin="19" aria-valuemax="29" aria-valuenow="19" aria-valuetext="19 s"><span class="scrub-fill" id="scrub-fill"></span></div>
+      <span class="playhead-track" id="playhead-track" aria-hidden="true"><span class="playhead"><span class="knob"></span></span></span>
+      <div class="reel-ticks" aria-hidden="true"><span style="--k:0">19 s</span><span style="--k:5">24 s</span><span style="--k:10">29 s</span></div>
+    </div>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <p class="note">Real outputs of Uspace on a Stream3D-Bench video, as in the paper's Fig.&nbsp;1.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<main id="main">
+<!-- ============================== Key results ==============================
+     The paper's abstract stays on the page as a closed disclosure under the numbers (tools/check_numbers.py reads it). -->
+<section class="stats wrap" aria-label="Key results of Uspace-4B">
+  <ul class="stat-row">
+    <li><a href="#spatial"><span class="stat-k">VSI-Bench</span><span class="stat-n">74.2</span><span class="stat-d">The best among the compared spatial MLLMs</span></a></li>
+    <li><a href="#timing"><span class="stat-k">Answer timing</span><span class="stat-n">96.1<small>%</small></span><span class="stat-d">Answer-timing accuracy on Stream3D-Bench</span></a></li>
+    <li><a href="#reconstruction"><span class="stat-k">Camera pose</span><span class="stat-n">75.80</span><span class="stat-d">Co3Dv2 AUC@30, matching the streaming reconstruction model CUT3R</span></a></li>
+    <li><a href="#efficiency"><span class="stat-k">Latency</span><span class="stat-n"><i aria-hidden="true">~</i><span class="sr-only">about </span>33<small>ms</small></span><span class="stat-d">Per streamed frame on a single GPU, depth and pose included</span></a></li>
+  </ul>
+  <div class="stat-foot">
+    <p class="stat-note">Uspace-4B, one set of weights for every number above.</p>
+    <details class="more abstract" id="abstract">
+    <summary>Read the abstract<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="abs-body plate">
+    <p class="abstract-text">
+      Answering spatial questions about a video stream requires understanding its geometry, and recovering depth and camera pose makes this understanding explicit.
+      Yet 3D reconstruction models only recover geometry without reasoning, whereas multimodal large language models (MLLMs) output no or only partial geometry, or rely on a separate 3D module.
+      We present <b>Uspace</b>, a native MLLM that unifies streaming spatial reasoning and 3D reconstruction.
+      In a single causal pass over the incoming video, prediction heads decode per-frame dense depth and camera pose directly from the MLLM's hidden states, while the model draws on the same states to answer questions and decide when to respond as frames arrive.
+      Uspace thus requires no external geometry module, as the MLLM itself serves as the online 3D reconstructor.
+      Since online geometry relies on correspondence across frames while standard ViTs process frames independently, we introduce <b>StreamLink</b>, which adds early temporal modeling to the vision encoder and links each frame to past frames before its tokens enter the LLM.
+      We train Uspace on a mixture of geometric and spatial instruction data, and find that geometric supervision in turn improves spatial reasoning.
+      Uspace-4B matches the streaming reconstruction model CUT3R in Co3Dv2 pose and surpasses it in KITTI video depth, while the same weights reach 74.2 on VSI-Bench, the best among the compared spatial MLLMs.
+      It further attains an answer-timing accuracy of 96.1% on Stream3D-Bench and processes each streamed frame in about 33&nbsp;ms on a single GPU.
+      These results suggest that 3D reconstruction and spatial reasoning, long handled by separate models, can be served by one simple MLLM.
+    </p>
+    </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============================== Method ============================== -->
+<section class="sec band" id="method">
+<div class="wrap">
+  <header class="sec-head reveal">
+    <div>
+      <p class="eyebrow"><span class="idx">01</span><span class="eb-rule" aria-hidden="true"></span>Method</p>
+      <h2>No 3D expert beside the LLM</h2>
+    </div>
+    <p class="lede">Prediction heads decode depth and camera pose from the MLLM's own hidden states, and StreamLink links each frame to past frames before its tokens enter the LLM. One training stage mixes geometric supervision with spatial instructions in every update.</p>
+  </header>
+  <figure class="arch plate reveal" id="arch">
+    <div class="arch-scroll"><svg class="arch-svg" viewBox="354 310 1459 414" role="img" aria-label="Architecture: the vision encoder feeds StreamLink, which attends to a geometric KV cache of the anchor frame, a sliding window of recent frames and past camera tokens; its outputs are added to the visual tokens and the camera query; the Qwen3.5 LLM reads visual tokens, the camera query and dialogue, and depth, camera and scale, and language heads decode its hidden states into a streaming reconstruction." text-anchor="middle" dominant-baseline="central">
+      <defs>
+        <marker id="a-head" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path class="head" d="M0,0.5L8,3.5L0,6.5z"/></marker>
+        <marker id="a-open" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto"><path class="open" d="M1,1L8,5L1,9"/></marker>
+        <linearGradient id="a-wedge" x1="0" x2="1"><stop offset="0" class="w0"/><stop offset="1" class="w1"/></linearGradient>
+      </defs>
+      <g class="hot" data-h="3">
+      <rect class="frame" x="360" y="321.5" width="290" height="397" rx="14"/>
+      <image class="thumb" href="static/images/arch/rgb0.webp" x="370" y="341" width="84" height="63"/>
+      <image class="thumb" href="static/images/arch/dep0.webp" x="370" y="423" width="84" height="63"/>
+      <image class="thumb" href="static/images/arch/rgb60.webp" x="463" y="341" width="84" height="63"/>
+      <image class="thumb" href="static/images/arch/dep60.webp" x="463" y="423" width="84" height="63"/>
+      <image class="thumb" href="static/images/arch/rgb89.webp" x="556" y="341" width="84" height="63"/>
+      <image class="thumb" href="static/images/arch/dep89.webp" x="556" y="423" width="84" height="63"/>
+      <image href="static/images/arch/cloud.webp" x="370" y="507.76" width="270" height="170.47"/>
+      <text x="505" y="697">Streaming Scene Reconstruction</text>
+      <path class="ln out" d="M702,339.5H655" marker-end="url(#a-open)"/>
+      <rect class="soft" x="713" y="320" width="50" height="40" rx="5"/><text x="738" y="333">Depth</text><text x="738" y="347">Head</text>
+      <rect class="soft" x="774" y="319" width="73" height="40" rx="5"/><text x="810.5" y="332">Camera <tspan class="amp">&amp;</tspan></text><text x="810.5" y="346">Scale Head</text>
+      <rect class="soft" x="855" y="320" width="50" height="40" rx="5"/><text x="880" y="333">LM</text><text x="880" y="347">Head</text>
+      </g>
+      <g class="hot" data-h="2">
+      <rect class="tv" x="682.75" y="377" width="20" height="20" rx="3"/><rect class="tv" x="712.75" y="377" width="20" height="20" rx="3"/><rect class="tv" x="742.75" y="377" width="20" height="20" rx="3"/><rect class="tv" x="772.75" y="377" width="20" height="20" rx="3"/><rect class="tc" x="813" y="377" width="20" height="20" rx="3"/><rect class="tt" x="850" y="377" width="20" height="20" rx="3"/><rect class="tt" x="880" y="377" width="20" height="20" rx="3"/>
+      <rect class="tv" x="682.75" y="490" width="20" height="20" rx="3"/><rect class="tv" x="712.75" y="490" width="20" height="20" rx="3"/><rect class="tv" x="742.75" y="490" width="20" height="20" rx="3"/><rect class="tv" x="772.75" y="490" width="20" height="20" rx="3"/><rect class="tc" x="813" y="490" width="20" height="20" rx="3"/><rect class="tt" x="850" y="490" width="20" height="20" rx="3"/><rect class="tt" x="880" y="490" width="20" height="20" rx="3"/>
+      <rect class="core" x="672.75" y="407" width="241.25" height="70" rx="7"/><text class="big" x="793.375" y="442">Qwen3.5 LLM</text>
+      <text x="825" y="520">&lt;camera&gt;</text>
+      </g>
+      <g class="hot" data-h="0">
+      <rect class="soft" x="683" y="520" width="110" height="20" rx="5"/><text x="738" y="530">Patch Merger</text>
+      <rect class="soft" x="677.75" y="640" width="120" height="40" rx="5"/><text x="737.75" y="660">Vision Encoder</text>
+      <rect class="core thin" x="763" y="559" width="54" height="20" rx="4"/><text x="790" y="569">Linear</text>
+      <path class="ln" d="M737.75,697V681" marker-end="url(#a-head)"/>
+      <path class="ln" d="M737.75,640V574" marker-end="url(#a-head)"/>
+      <path class="ln" d="M737.75,565V541" marker-end="url(#a-head)"/>
+      <path class="ln" d="M763,569H742.75" marker-end="url(#a-head)"/>
+      <path class="ln" d="M737.75,626.5H829.75V611" marker-end="url(#a-head)"/>
+      <path class="ln" d="M829.75,590V569H817"/>
+      <path class="ln" d="M874.5,640V611" marker-end="url(#a-head)"/>
+      <path class="ln" d="M874.75,590V563H825V538.5" marker-end="url(#a-head)"/>
+      <g class="plus"><circle cx="737.75" cy="569" r="4"/><path d="M733.75,569H741.75M737.75,565V573"/></g><g class="plus"><circle cx="825" cy="533.25" r="4"/><path d="M821,533.25H829M825,529.25V537.25"/></g>
+      <rect class="tq" x="864.5" y="640" width="20" height="20" rx="3"/><path class="tqs" d="M867.5,657L881.5,643"/>
+      <text x="737.75" y="707">frame <tspan class="it">t</tspan></text>
+      <text x="874.5" y="671">camera token <tspan class="bf">q</tspan><tspan class="sub" dy="3">t</tspan></text>
+      </g>
+      <g class="hot" data-h="1">
+      <path class="wedge" d="M893.75,604.2L948.75,323V703z"/>
+      <rect class="link" x="807.25" y="590" width="90" height="20" rx="4"/><text x="852.25" y="600">StreamLink</text>
+      <rect class="frame ours" x="948.11" y="337" width="858.89" height="380" rx="16"/>
+      <rect class="frame" x="978.11" y="400" width="800" height="280" rx="14"/>
+      <text class="dim" x="964" y="530">L<tspan class="sub" dy="3">g</tspan><tspan dy="-3"> &#215;</tspan></text>
+      <text class="dim bf" x="1144" y="327">Add to visual tokens</text>
+      <text class="dim bf" x="1452" y="327">Add to &lt;camera&gt; token</text>
+      <path class="ln" d="M1222.1,354V321" marker-end="url(#a-head)"/><path class="ln" d="M1544,354V321" marker-end="url(#a-head)"/>
+      <rect class="core" x="1186.11" y="354" width="72" height="30" rx="5"/><text class="big" x="1222.11" y="369">Linear</text>
+      <rect class="core" x="1508" y="354" width="72" height="30" rx="5"/><text class="big" x="1544" y="369">Linear</text>
+      <rect class="soft" x="1642.67" y="354" width="135.45" height="30" rx="5"/><text class="big" x="1710.39" y="369">Aux Pose Head</text>
+      <rect class="frame" x="1294.38" y="349" width="135.45" height="40" rx="5"/>
+      <rect class="tv" x="1307.56" y="359" width="20" height="20" rx="3"/><rect class="tv" x="1337.56" y="359" width="20" height="20" rx="3"/><rect class="tv" x="1366.92" y="359" width="20" height="20" rx="3"/><rect class="tv" x="1397.56" y="359" width="20" height="20" rx="3"/><rect class="tq" x="1442.1" y="359" width="20" height="20" rx="3"/><path class="tqs" d="M1445.1,376L1459.1,362"/>
+      <path class="ln" d="M1294.38,369H1259.1" marker-end="url(#a-head)"/><path class="ln" d="M1462.1,369H1507" marker-end="url(#a-head)"/>
+      <path class="ln" d="M1452.1,379V392H1600.6V369H1641.6" marker-end="url(#a-head)"/>
+      <path class="ln" d="M1377.1,410V390" marker-end="url(#a-head)"/>
+      <path class="ln" d="M1377.1,430V418"/>
+      <path class="ln" d="M1377.1,490.75V461" marker-end="url(#a-head)"/>
+      <path class="ln" d="M1377.1,513.25V498.75"/>
+      <path class="ln res" d="M1377.1,484V476H1128.1V414H1372" marker-end="url(#a-head)"/>
+      <path class="ln res" d="M1377.1,670H1128.1V494.75H1372" marker-end="url(#a-head)"/>
+      <rect class="core" x="1211.92" y="430" width="330" height="30" rx="5"/><text class="big" x="1376.92" y="445">MLP</text>
+      <rect class="core" x="1212.11" y="513.25" width="330" height="30" rx="5"/><text class="big" x="1377.11" y="528.25">Attention</text>
+      <g class="plus"><circle cx="1377.1" cy="414" r="4"/><path d="M1373.1,414H1381.1M1377.1,410V418"/></g><g class="plus"><circle cx="1377.1" cy="494.75" r="4"/><path d="M1373.1,494.75H1381.1M1377.1,490.75V498.75"/></g>
+      <text class="ttl" text-anchor="start" x="1602.11" y="490">Current Q</text>
+      <rect class="frame" x="1602.11" y="504.75" width="160" height="47" rx="5"/>
+      <rect class="tv" x="1612.1" y="511.75" width="20" height="20" rx="3"/><rect class="tv" x="1642.1" y="511.75" width="20" height="20" rx="3"/><rect class="tv" x="1672.1" y="511.75" width="20" height="20" rx="3"/><rect class="tv" x="1702.1" y="511.75" width="20" height="20" rx="3"/><rect class="tq" x="1732.1" y="511.75" width="20" height="20" rx="3"/><path class="tqs" d="M1735.1,528.75L1749.1,514.75"/>
+      <text x="1682.1" y="542">current frame <tspan class="bf">Q</tspan></text>
+      <path class="ln" d="M1602.11,528.25H1543.1" marker-end="url(#a-head)"/>
+      <text class="ttl" text-anchor="start" x="992.11" y="555.5">Geo KV Cache</text>
+      <path class="ln res" d="M1484.6,648H1682.1V618.25" marker-end="url(#a-head)"/>
+      <path class="ln res" d="M1682.1,570.25V552.75" marker-end="url(#a-head)"/>
+      <rect class="strip" x="992.11" y="570.25" width="770" height="47" rx="9"/>
+      <text id="kv-count" class="cnt" text-anchor="start" x="1104" y="555.5"></text>
+      <g id="kv-static">
+      <rect class="tv" x="1004" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1034" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1064" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1094" y="577.25" width="20" height="20" rx="3"/><rect class="tq" x="1124" y="577.25" width="20" height="20" rx="3"/><path class="tqs" d="M1127,594.25L1141,580.25"/>
+      <rect class="te" x="1169.61" y="577.25" width="20" height="20" rx="3"/><rect class="te" x="1197.11" y="577.25" width="20" height="20" rx="3"/><rect class="te" x="1227" y="577.25" width="20" height="20" rx="3"/><rect class="tq" x="1257.11" y="577.25" width="20" height="20" rx="3"/><path class="tqs" d="M1260.11,594.25L1274.11,580.25"/>
+      <rect class="te" x="1292.11" y="577.25" width="20" height="20" rx="3"/><rect class="te" x="1322.11" y="577.25" width="20" height="20" rx="3"/><rect class="te" x="1352.11" y="577.25" width="20" height="20" rx="3"/><rect class="te" x="1382.11" y="577.25" width="20" height="20" rx="3"/><rect class="tq" x="1412.11" y="577.25" width="20" height="20" rx="3"/><path class="tqs" d="M1415.11,594.25L1429.11,580.25"/>
+      <rect class="tv" x="1452.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1482.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1512.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1542.1" y="577.25" width="20" height="20" rx="3"/><rect class="tq" x="1572.1" y="577.25" width="20" height="20" rx="3"/><path class="tqs" d="M1575.1,594.25L1589.1,580.25"/>
+      <rect class="tv" x="1612.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1642.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1672.1" y="577.25" width="20" height="20" rx="3"/><rect class="tv" x="1702.1" y="577.25" width="20" height="20" rx="3"/><rect class="tq" x="1732.1" y="577.25" width="20" height="20" rx="3"/><path class="tqs" d="M1735.1,594.25L1749.1,580.25"/>
+      </g><g id="kv-live"></g>
+      <text class="kv-l" data-s="more" x="1157" y="586">&#8230;</text>
+      <text class="kv-l" data-s="anchor" x="1074" y="607.5">anchor frame</text>
+      <text class="kv-l" data-s="ev" x="1362.11" y="607.5">evicted patches</text>
+      <text class="kv-l" data-s="win" x="1522.1" y="607.5">sliding window</text>
+      <text x="1682.1" y="607.5">current frame <tspan class="bf">KV</tspan></text>
+      <path class="ln" d="M1377.1,570.25V544.25" marker-end="url(#a-head)"/>
+      <rect class="soft" x="1269.61" y="633" width="215" height="30" rx="5"/><text class="big" x="1377.11" y="648">QKV Projection</text>
+      <path class="ln" d="M1377.1,690V664" marker-end="url(#a-head)"/>
+      <g id="kv-in"><rect class="tv" x="1307.1" y="690" width="20" height="20" rx="3"/><rect class="tv" x="1337.1" y="690" width="20" height="20" rx="3"/><rect class="tv" x="1367.1" y="690" width="20" height="20" rx="3"/><rect class="tv" x="1397.1" y="690" width="20" height="20" rx="3"/><rect class="tq" x="1427.1" y="690" width="20" height="20" rx="3"/><path class="tqs" d="M1430.1,707L1444.1,693"/></g>
+      </g>
+    </svg></div>
+    <ol class="keys">
+      <li><button type="button" data-h="1"><b>StreamLink</b> links each frame to the anchor frame, recent frames and past cameras.</button></li>
+      <li><button type="button" data-h="2"><b>Qwen3.5</b> reads visual tokens, a <code>&lt;camera&gt;</code> query and the dialogue.</button></li>
+      <li><button type="button" data-h="3"><b>Light heads</b> decode depth, camera and text from its hidden states.</button></li>
+    </ol>
+  </figure>
+</div>
+</section>
+
+<!-- ============================== Spatial understanding ============================== -->
+<section class="sec" id="spatial">
+<div class="wrap">
+  <header class="sec-head reveal">
+    <div>
+      <p class="eyebrow"><span class="idx">02</span><span class="eb-rule" aria-hidden="true"></span>Spatial understanding</p>
+      <h2>Ahead on streaming and offline spatial benchmarks</h2>
+    </div>
+    <p class="lede">Benchmark averages against the strongest other model on each benchmark.</p>
+  </header>
+  <div class="bench chart reveal" id="bench">
+    <figure class="plate is-stream">
+      <figcaption>OST-Bench<small>streaming</small></figcaption>
+      <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:65.9"></span></span><span class="val">65.9</span></div>
+      <div class="bar ours"><span class="lab">Uspace-9B</span><span class="track"><span class="fill" style="--v:66.3"></span></span><span class="val">66.3</span></div>
+      <div class="bar"><span class="lab">Qwen3-VL-4B</span><span class="track"><span class="fill" style="--v:48.9"></span></span><span class="val">48.9</span></div>
+    </figure>
+    <figure class="plate is-stream">
+      <figcaption>Stream3D-Bench<small>streaming</small></figcaption>
+      <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:67.5"></span></span><span class="val">67.5</span></div>
+      <div class="bar ours"><span class="lab">Uspace-9B</span><span class="track"><span class="fill" style="--v:67.2"></span></span><span class="val">67.2</span></div>
+      <div class="bar"><span class="lab">Stream3D-VLM-4B</span><span class="track"><span class="fill" style="--v:56.6"></span></span><span class="val">56.6</span></div>
+    </figure>
+    <figure class="plate">
+      <figcaption>VSI-Bench<small>offline</small></figcaption>
+      <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:74.2"></span></span><span class="val">74.2</span></div>
+      <div class="bar ours"><span class="lab">Uspace-9B</span><span class="track"><span class="fill" style="--v:74.0"></span></span><span class="val">74.0</span></div>
+      <div class="bar"><span class="lab">Cambrian-P-7B</span><span class="track"><span class="fill" style="--v:67.2"></span></span><span class="val">67.2</span></div>
+    </figure>
+    <figure class="plate">
+      <figcaption>MindCube-Tiny<small>offline</small></figcaption>
+      <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:88.8"></span></span><span class="val">88.8</span></div>
+      <div class="bar ours"><span class="lab">Uspace-9B</span><span class="track"><span class="fill" style="--v:92.5"></span></span><span class="val">92.5</span></div>
+      <div class="bar"><span class="lab">SenseNova-SI-1.5-8B</span><span class="track"><span class="fill" style="--v:92.0"></span></span><span class="val">92.0</span></div>
+    </figure>
+  </div>
+  <details class="more">
+    <summary>Show full table<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="table-wrap" role="region" aria-label="Spatial understanding results" tabindex="0">
+      <table class="res" id="tab-spatial">
+        <thead>
+          <tr class="grp">
+            <th></th><th></th><th></th>
+            <th class="sep" colspan="3">Streaming</th>
+            <th class="sep" colspan="2">Offline</th>
+          </tr>
+          <tr>
+            <th>Method</th><th>Size</th><th>Geom.</th>
+            <th class="sep">OST-Bench</th><th>Stream3D-Bench</th><th>ATA</th>
+            <th class="sep">VSI-Bench</th><th>MindCube-Tiny</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="8">General MLLMs</td></tr>
+          <tr><td>Qwen2.5-VL</td><td>7B</td><td class="na">&ndash;</td><td class="sep">40.4</td><td>27.5</td><td class="na">&ndash;</td><td class="sep">36.9</td><td>34.5</td></tr>
+          <tr><td>Qwen3-VL</td><td>4B</td><td class="na">&ndash;</td><td class="sep">48.9</td><td>32.8</td><td class="na">&ndash;</td><td class="sep">54.7</td><td>24.0</td></tr>
+          <tr><td>Qwen3.5</td><td>4B</td><td class="na">&ndash;</td><td class="sep">46.9</td><td>31.6<sup>&sect;</sup></td><td class="na">&ndash;</td><td class="sep">54.4</td><td>49.1</td></tr>
+          <tr class="group"><td colspan="8">Offline spatial MLLMs</td></tr>
+          <tr><td>Cambrian-S</td><td>7B</td><td class="na">&ndash;</td><td class="sep">41.3</td><td>31.6</td><td class="na">&ndash;</td><td class="sep">63.5</td><td>37.8</td></tr>
+          <tr><td>VST</td><td>7B</td><td class="na">&ndash;</td><td class="sep">43.7</td><td>29.9</td><td class="na">&ndash;</td><td class="sep">56.3</td><td>39.0</td></tr>
+          <tr><td>SenseNova-SI-1.5</td><td>8B</td><td class="na">&ndash;</td><td class="sep">37.8</td><td>30.8</td><td class="na">&ndash;</td><td class="sep">67.1</td><td>92.0</td></tr>
+          <tr><td>Spatial-MLLM</td><td>4B</td><td>ext.</td><td class="sep">27.4<sup>&sect;</sup></td><td>20.8</td><td class="na">&ndash;</td><td class="sep">48.4</td><td>33.0</td></tr>
+          <tr><td>VLM-3R</td><td>7B</td><td>ext.</td><td class="sep">43.3</td><td>31.1</td><td class="na">&ndash;</td><td class="sep">61.2</td><td>38.6</td></tr>
+          <tr><td>G<sup>2</sup>VLM</td><td>2B</td><td>own</td><td class="sep">20.3<sup>&sect;</sup></td><td>2.3<sup>&sect;</sup></td><td class="na">&ndash;</td><td class="sep">0.5<sup>&sect;</sup></td><td>41.0</td></tr>
+          <tr><td>GeoVR-&Omega;</td><td>4B</td><td>own</td><td class="sep">32.9</td><td>21.4</td><td class="na">&ndash;</td><td class="sep">64.3</td><td>33.0</td></tr>
+          <tr><td>DepthVLM</td><td>4B</td><td>own</td><td class="sep">42.1</td><td>32.0</td><td class="na">&ndash;</td><td class="sep">49.9</td><td>23.0</td></tr>
+          <tr class="group"><td colspan="8">Streaming spatial MLLMs</td></tr>
+          <tr><td>Spatial-TTT</td><td>2B</td><td class="na">&ndash;</td><td class="sep">28.4</td><td>19.6</td><td class="na">&ndash;</td><td class="sep">59.9</td><td>71.3</td></tr>
+          <tr><td>Stream3D-VLM</td><td>4B</td><td>ext.</td><td class="sep">33.1<sup>&sect;</sup></td><td>56.6</td><td>68.5</td><td class="sep">50.7</td><td>32.5</td></tr>
+          <tr><td>Cambrian-P</td><td>7B</td><td>own</td><td class="sep">39.6</td><td>26.8</td><td class="na">&ndash;</td><td class="sep">67.2</td><td>35.1</td></tr>
+          <tr class="ours"><td>Uspace (ours)</td><td>4B</td><td>own</td><td class="sep">65.9</td><td><b>67.5</b></td><td><b>96.1</b></td><td class="sep"><b>74.2</b></td><td>88.8</td></tr>
+          <tr class="ours"><td>Uspace (ours)</td><td>9B</td><td>own</td><td class="sep"><b>66.3</b></td><td>67.2</td><td><b>96.1</b></td><td class="sep">74.0</td><td><b>92.5</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">
+      Benchmark averages; per-category scores are in the paper. ATA is answer-timing accuracy on Stream3D-Bench.
+      <i>Geom.</i> marks geometry from an external 3D encoder (ext.) or from the model itself (own).
+      All models are evaluated with their official inference code under the same protocol, with 32 frames on VSI-Bench.
+      Models without ATA answer Stream3D-Bench offline, and <sup>&sect;</sup> marks lenient answer parsing. <b>Bold</b> marks the best result.
+    </p>
+  </details>
+
+  <!-- Case studies: one player over packed scenes (static/js/cases.js; scenes from tools/prep_scene_pack.py).
+       Every answer, time and response probability below is the model's own output. Cases 1-2 are the paper's case
+       study on Stream3D-Bench videos, with Stream3D-VLM-4B's answers and the benchmark's ground truth; cases 3-6 are the
+       demo video's ScanNet++ scenes (outside the training and evaluation data) with the reference values shown there.
+       Times are stream seconds = model frames. The <noscript> block keeps the first case as a static chart. -->
+  <div class="casebox plate reveal" id="timing">
+    <div class="casebox-head">
+      <div>
+        <p class="eyebrow"><span class="idx">Case studies</span><span class="eb-rule" aria-hidden="true"></span>Real outputs, replayed</p>
+        <h3>It waits for the evidence, then answers</h3>
+      </div>
+      <figure class="ata">
+        <figcaption>Answer-timing accuracy on Stream3D-Bench</figcaption>
+        <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:96.1"></span></span><span class="val">96.1</span></div>
+        <div class="bar"><span class="lab">Stream3D-VLM-4B</span><span class="track"><span class="fill" style="--v:68.5"></span></span><span class="val">68.5</span></div>
+      </figure>
+    </div>
+    <div class="cases" id="cases" hidden>
+      <div class="case-tabs" role="tablist" aria-label="Case studies"></div>
+      <div class="case-stage">
+        <div class="viewer on-dark">
+          <canvas class="bg" aria-hidden="true"></canvas>
+          <canvas class="gl" aria-hidden="true"></canvas>
+          <canvas class="ov" role="img" aria-label="Online 3D reconstruction of the scene so far, with the predicted camera path"></canvas>
+          <figure class="pip"><img alt="" width="480" height="360"><figcaption>Input frame</figcaption></figure>
+          <span class="v-clock" aria-hidden="true"></span>
+          <span class="v-hint"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 3.5 0 1 0 18 0a9 3.5 0 1 0-18 0"/><path d="m17 18.5 2.5-2.2-3-1.3"/></svg>Drag to rotate</span>
+          <span class="v-load">Loading the scene&hellip;</span>
+        </div>
+        <div class="v-bar">
+          <button class="v-play" type="button" aria-pressed="false"><svg class="i-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><svg class="i-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><span>Pause</span></button>
+          <span class="v-t0" aria-hidden="true"></span>
+          <div class="v-track" role="slider" tabindex="0" aria-label="Stream time in seconds; drag or use the arrow keys"><span class="v-marks" aria-hidden="true"></span><span class="v-fill"></span><span class="v-knob"></span></div>
+          <span class="v-t1" aria-hidden="true"></span>
+        </div>
+        <div class="case-panel"></div>
+      </div>
+      <p class="case-key" aria-hidden="true"><span><i class="k-q"></i>Question</span><span><i class="k-w"></i>Standby</span><span><i class="k-a"></i>Answer</span><span><i class="k-pin"></i>Where the answer puts the object</span><span><i class="k-ref"></i>Reference</span></p>
+    </div>
+    <script type="application/json" id="cases-data">
+[
+ {"id": "laptop", "tab": "Answer timing", "title": "Waits ten seconds for the laptop", "scene": "cc5237fd77", "src": "Stream3D-Bench video, the paper's case study",
+  "a": 11, "b": 40, "speed": 2.6,
+  "qa": [
+   {"tq": 15, "ta": 25, "q": "Wait 10 s. Where is the laptop relative to me then?", "ours": "C (back-left)", "ok": true, "gt": "C (back-left)",
+    "probs": [[15, 0.0], [16, 0.0], [17, 0.0], [18, 0.0], [19, 0.0], [20, 0.001], [21, 0.0], [22, 0.0], [23, 0.0], [24, 0.038], [25, 0.989]],
+    "base": {"name": "Stream3D-VLM-4B", "t": 19, "a": "D (left)", "ok": false, "why": "too early"}},
+   {"tq": 38, "ta": 38, "q": "How far is the camera now compared to 8 s ago?", "ours": "1.1 m", "ok": true, "gt": "1.0 m",
+    "base": {"name": "Stream3D-VLM-4B", "t": 38, "a": "0.5 m", "ok": false}}
+  ]},
+ {"id": "whiteboard", "tab": "Answer timing", "title": "Tracks the whiteboard for five seconds", "scene": "9071e139d9", "src": "Stream3D-Bench video, the paper's case study",
+  "a": 20, "b": 39, "speed": 2.2,
+  "qa": [
+   {"tq": 24, "ta": 29, "q": "Keep track of the whiteboard. How far away will it be 5 s later?", "ours": "4.4 m", "ok": true, "gt": "4.1 m",
+    "probs": [[24, 0.0], [25, 0.001], [26, 0.0], [27, 0.001], [28, 0.003], [29, 0.983]],
+    "base": {"name": "Stream3D-VLM-4B", "t": 35, "a": "1.9 m", "ok": false, "why": "too late"}},
+   {"tq": 35, "ta": 35, "q": "The whiteboard is out of sight. Where is it?", "ours": "back-left", "ok": true, "gt": "back-left",
+    "base": {"name": "Stream3D-VLM-4B", "t": 35, "a": "left", "ok": false}}
+  ]},
+ {"id": "fan", "tab": "Proactive response", "title": "Tell me when you see the fan", "scene": "D", "src": "ScanNet++ scene outside the training and evaluation data",
+  "a": 5, "b": 18, "speed": 1.8,
+  "mark": {"at": 14, "d": 2.4, "clock": 11, "text": "2.4 m, 11 o'clock", "refd": 2.36, "refaz": 343},
+  "note": "Reference: the dataset's true camera poses with a dense reference depth (Depth Anything 3), as in the demo video. The point cloud is the model's own depth and poses, filtered and fused frame by frame.",
+  "qa": [
+   {"tq": 9, "ta": 14, "q": "I'm looking for the fan as I walk. Keep an eye out and report its 3D distance and clock heading when you spot it.",
+    "ours": "I see the fan. It's 2.4m away from you at the 11 o'clock position.", "gtLabel": "Reference", "gt": "2.36 m",
+    "probs": [[9, 0.0053], [10, 0.0719], [11, 0.3969], [12, 0.3728], [13, 0.3433], [14, 0.7307]]}
+  ]},
+ {"id": "nightstand", "tab": "Distance & direction", "title": "How far is the nightstand?", "scene": "H2", "src": "ScanNet++ scene outside the training and evaluation data",
+  "a": 31, "b": 41, "speed": 1.8,
+  "mark": {"at": 37, "d": 2.1, "clock": 12, "text": "2.1 m, 12 o'clock", "refd": 2.09, "refaz": 11},
+  "note": "Reference: the dataset's true camera poses with a dense reference depth (Depth Anything 3), as in the demo video. The point cloud is the model's own depth and poses, filtered and fused frame by frame.",
+  "qa": [
+   {"tq": 37, "ta": 37, "q": "What is the current distance to the visible nightstand?",
+    "ours": "I see the nightstand. It's 2.1m away from you at the 12 o'clock position.", "gtLabel": "Reference", "gt": "2.09 m"}
+  ]},
+ {"id": "tv", "tab": "Spatial memory", "title": "Out of view, still on the map", "scene": "H1", "src": "ScanNet++ scene outside the training and evaluation data",
+  "a": 29, "b": 41, "speed": 1.8,
+  "mark": {"at": 38, "d": 2.2, "clock": 9, "text": "2.2 m, 9 o'clock", "refd": 2.29, "refaz": 289},
+  "note": "Reference: the dataset's true camera poses with a dense reference depth (Depth Anything 3), as in the demo video. The point cloud is the model's own depth and poses, filtered and fused frame by frame.",
+  "qa": [
+   {"tq": 38, "ta": 38, "q": "The TV is out of view. What are its clock position and distance from me?",
+    "ours": "At your 9 o'clock, 2.2m away.", "gtLabel": "Reference", "gt": "2.29 m"}
+  ]},
+ {"id": "walk", "tab": "Camera motion", "title": "Distance walked in ten seconds", "scene": "H2", "src": "ScanNet++ scene outside the training and evaluation data",
+  "a": 19, "b": 34, "speed": 2.2,
+  "note": "Reference: path length along the dataset's true camera poses. The point cloud is the model's own depth and poses, filtered and fused frame by frame.",
+  "qa": [
+   {"tq": 31, "ta": 31, "q": "How much total distance has the camera traveled in the past 10 seconds?",
+    "ours": "The camera traveled 3.1m.", "gtLabel": "True camera path", "gt": "2.99 m"}
+  ]}
+]
+    </script>
+    <noscript>
+      <div class="case-static">
+        <p class="q">&ldquo;Wait 10 s. Where is the laptop relative to me then?&rdquo;<small>asked at 15 s</small></p>
+        <svg viewBox="0 0 440 150" id="presp" role="img" aria-label="Uspace's probability of responding stays near 0 from 15 s to 24 s and jumps to 0.989 at 25 s, when it answers C (back-left), which is correct; Stream3D-VLM-4B answers D (left) at 19 s, too early and wrong.">
+          <line class="axis-l" x1="40" y1="120" x2="420" y2="120"/>
+          <line class="axis-l" x1="40" y1="20" x2="40" y2="120"/>
+          <text x="32" y="124" text-anchor="end">0</text><text x="32" y="24" text-anchor="end">1</text>
+          <text x="40" y="142" text-anchor="middle">15 s</text><text x="400" y="142" text-anchor="middle">25 s</text>
+          <text class="ylab" x="-70" y="12" transform="rotate(-90)" text-anchor="middle">p(respond)</text>
+          <g class="early">
+            <line x1="184" y1="120" x2="184" y2="56" stroke-dasharray="3 3"/>
+            <rect x="178" y="114" width="12" height="12" transform="rotate(45 184 120)"/>
+            <text x="184" y="48" text-anchor="middle">Stream3D-VLM-4B, 19 s: D (left) &#10007;</text>
+          </g>
+          <path class="line-ours" id="presp-line" d="M40,120 L76,120 L112,120 L148,120 L184,120 L220,119.9 L256,120 L292,120 L328,120 L364,116.2 L400,21.1"/>
+          <circle class="end-ours" id="presp-end" cx="400" cy="21.1" r="6"/>
+          <text class="ans-ours" id="presp-ans" x="392" y="12" text-anchor="end">Uspace, 25 s: C (back-left) &#10003;</text>
+        </svg>
+      </div>
+    </noscript>
+  </div>
+</div>
+</section>
+
+<!-- ============================== Reconstruction ============================== -->
+<section class="sec band" id="reconstruction">
+<div class="wrap">
+  <header class="sec-head reveal">
+    <div>
+      <p class="eyebrow"><span class="idx">03</span><span class="eb-rule" aria-hidden="true"></span>Reconstruction</p>
+      <h2>The best camera poses among MLLMs that output geometry</h2>
+    </div>
+    <p class="lede">On par with streaming reconstruction models built only for geometry.</p>
+  </header>
+  <!-- Gallery: whole walks rebuilt online (static/js/cases.js, same packs and player as the case studies). ScanNet++ and
+       Map-free scenes outside the training and evaluation data, as in the demo video; the indoor packs are the ones
+       WITHOUT the video's plane alignment, so points are only filtered and fused, never moved. Frame counts, path lengths
+       and ATE come from the packs' meta.json (stats.path_pred, stats.ate_se3). -->
+  <div class="casebox gallery plate reveal" id="gallery">
+    <div class="casebox-head">
+      <div>
+        <p class="eyebrow"><span class="idx">Gallery</span><span class="eb-rule" aria-hidden="true"></span>Whole walks, replayed</p>
+        <h3>The scene, rebuilt as the camera walks</h3>
+      </div>
+      <p class="gal-lede">Each frame's depth is placed with the camera pose the model predicts for it, in metric scale and without any alignment to a reference.</p>
+    </div>
+    <div class="cases" id="gallery-box" hidden>
+      <div class="case-stage">
+        <div class="viewer on-dark">
+          <canvas class="bg" aria-hidden="true"></canvas>
+          <canvas class="gl" aria-hidden="true"></canvas>
+          <canvas class="ov" role="img" aria-label="Online 3D reconstruction of the walk so far, with the predicted and the true camera path"></canvas>
+          <figure class="pip"><img alt="" width="480" height="360"><figcaption>Input frame</figcaption></figure>
+          <span class="v-clock" aria-hidden="true"></span>
+          <span class="v-hint"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 3.5 0 1 0 18 0a9 3.5 0 1 0-18 0"/><path d="m17 18.5 2.5-2.2-3-1.3"/></svg>Drag to rotate</span>
+          <span class="v-load">Loading the scene&hellip;</span>
+        </div>
+        <div class="v-bar">
+          <button class="v-play" type="button" aria-pressed="false"><svg class="i-pause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg><svg class="i-play" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg><span>Pause</span></button>
+          <span class="v-t0" aria-hidden="true"></span>
+          <div class="v-track" role="slider" tabindex="0" aria-label="Stream time in seconds; drag or use the arrow keys"><span class="v-marks" aria-hidden="true"></span><span class="v-fill"></span><span class="v-knob"></span></div>
+          <span class="v-t1" aria-hidden="true"></span>
+        </div>
+        <div class="case-panel gal-list" role="group" aria-label="Scene"></div>
+      </div>
+      <p class="case-key" aria-hidden="true"><span><i class="k-path"></i>Predicted camera path</span><span><i class="k-true"></i>True camera path</span><span class="k-note">Points are filtered and fused frame by frame (depth cap, edge and grazing-angle filters); the park walk is cropped to 3.3 m around the path. ATE: RMSE of the camera centres after a rigid alignment, no scale.</span></p>
+    </div>
+    <script type="application/json" id="gallery-data">
+[
+ {"scene": "H2", "name": "Hotel room", "src": "ScanNet++, indoor", "facts": "64 frames, 22.5 m walked, ATE 0.12 m", "thumb": 12},
+ {"scene": "D", "name": "Dorm room", "src": "ScanNet++, indoor", "facts": "64 frames, 11.6 m walked, ATE 0.08 m", "thumb": 20},
+ {"scene": "H1", "name": "Hotel room with a desk", "src": "ScanNet++, indoor", "facts": "64 frames, 16.2 m walked, ATE 0.09 m", "thumb": 7},
+ {"scene": "P1", "name": "Park sculpture", "src": "Map-free, outdoor", "facts": "38 frames, 24.1 m walked, ATE 0.21 m", "thumb": 10, "orbit": -0.9},
+ {"scene": "E1", "name": "Building entrance", "src": "Map-free, outdoor", "facts": "38 frames, 16.0 m walked, ATE 0.34 m", "thumb": 14, "orbit": -0.3}
+]
+    </script>
+  </div>
+
+  <div class="recon-grid">
+    <div class="compare plate reveal" id="compare">
+      <div class="switch-row">
+        <div class="seg" role="group" aria-label="Compare Uspace with" id="rec-method">
+          <button type="button" data-m="GT" aria-pressed="true">Ground truth</button>
+          <button type="button" data-m="G2VLM" aria-pressed="false">G<sup>2</sup>VLM</button>
+          <button type="button" data-m="GeoVR" aria-pressed="false">GeoVR</button>
+          <button type="button" data-m="StreamVGGT" aria-pressed="false">StreamVGGT</button>
+        </div>
+        <div class="seg" role="group" aria-label="Scene" id="rec-scene">
+          <button type="button" data-s="scene0727_00" aria-pressed="true">ScanNet</button>
+          <button type="button" data-s="office-seq-06" aria-pressed="false">7-Scenes</button>
+          <button type="button" data-s="pipes" aria-pressed="false">ETH3D</button>
+        </div>
+      </div>
+      <div class="panes">
+        <figure class="pane in-pane">
+          <img class="strip-in" id="rv-strip" src="static/images/recon/scene0727_00_strip.webp" width="637" height="480" loading="lazy" alt="Four input frames of the scene">
+          <figcaption>Input frames</figcaption>
+        </figure>
+        <figure class="pane ours-pane">
+          <img id="rv-ours" src="static/images/recon/scene0727_00_Ours.webp" width="900" height="675" loading="lazy" alt="Uspace point map of a ScanNet bathroom">
+          <figcaption>Uspace</figcaption>
+        </figure>
+        <figure class="pane other-pane">
+          <img id="rv-other" src="static/images/recon/scene0727_00_GT.webp" width="900" height="675" loading="lazy" alt="Ground-truth point map of a ScanNet bathroom">
+          <figcaption id="rv-other-cap">Ground truth</figcaption>
+        </figure>
+      </div>
+    </div>
+    <figure class="co3d chart plate reveal" id="co3d">
+      <figcaption>Co3Dv2 camera pose<small>AUC@30, all 51 categories</small></figcaption>
+      <p class="co3d-note">Uspace-4B is level with the streaming reconstruction models CUT3R and StreamVGGT.</p>
+      <div class="bars">
+      <div class="bar ref"><span class="lab">VGGT (offline)</span><span class="track"><span class="fill" style="--v:88.42"></span></span><span class="val">88.42</span></div>
+      <div class="bar ref"><span class="lab">&pi;<sup>3</sup> (offline)</span><span class="track"><span class="fill" style="--v:87.73"></span></span><span class="val">87.73</span></div>
+      <div class="bar ours"><span class="lab">Uspace-4B</span><span class="track"><span class="fill" style="--v:75.80"></span></span><span class="val">75.80</span></div>
+      <div class="bar ref"><span class="lab">CUT3R (streaming)</span><span class="track"><span class="fill" style="--v:75.35"></span></span><span class="val">75.35</span></div>
+      <div class="bar ref"><span class="lab">StreamVGGT (streaming)</span><span class="track"><span class="fill" style="--v:75.26"></span></span><span class="val">75.26</span></div>
+      <div class="bar ours"><span class="lab">Uspace-9B</span><span class="track"><span class="fill" style="--v:74.78"></span></span><span class="val">74.78</span></div>
+      <div class="bar"><span class="lab">G<sup>2</sup>VLM</span><span class="track"><span class="fill" style="--v:57.25"></span></span><span class="val">57.25</span></div>
+      <div class="bar"><span class="lab">Cambrian-P</span><span class="track"><span class="fill" style="--v:24.59"></span></span><span class="val">24.59</span></div>
+      <div class="bar"><span class="lab">GeoVR-&Omega;<sup>*</sup></span><span class="track"><span class="fill" style="--v:4.86"></span></span><span class="val">4.86</span></div>
+      </div>
+      <p class="legend"><span><i class="sw ours"></i>Uspace</span> <span><i class="sw ref"></i>reconstruction only</span> <span><i class="sw prior"></i>MLLMs that output geometry</span></p>
+    </figure>
+  </div>
+  <details class="more">
+    <summary>Show full table<svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="table-wrap" role="region" aria-label="Depth, point map, and camera pose results" tabindex="0">
+      <table class="res" id="tab-geometry">
+        <thead>
+          <tr class="grp">
+            <th></th><th></th>
+            <th class="sep" colspan="2">Monocular depth</th>
+            <th class="sep" colspan="2">Video depth</th>
+            <th class="sep">Camera pose</th>
+            <th class="sep" colspan="2">Video pose</th>
+            <th class="sep" colspan="2">Point map</th>
+          </tr>
+          <tr>
+            <th>Method</th><th>Online</th>
+            <th class="sep">Sintel</th><th>NYU-v2</th>
+            <th class="sep">ScanNet</th><th>KITTI</th>
+            <th class="sep">Co3Dv2</th>
+            <th class="sep">ScanNet</th><th>Sintel</th>
+            <th class="sep">ETH3D</th><th>7-Scenes</th>
+          </tr>
+          <tr class="metric">
+            <th></th><th></th>
+            <th class="sep">AbsRel&darr; / &delta;<sub>1</sub>&uarr;</th><th>AbsRel&darr; / &delta;<sub>1</sub>&uarr;</th>
+            <th class="sep">AbsRel&darr; / &delta;<sub>1</sub>&uarr;</th><th>AbsRel&darr; / &delta;<sub>1</sub>&uarr;</th>
+            <th class="sep">RRA&uarr; / RTA&uarr; / AUC&uarr;</th>
+            <th class="sep">ATE&darr; / RPE<sub>r</sub>&darr;</th><th>ATE&darr; / RPE<sub>r</sub>&darr;</th>
+            <th class="sep">Acc.&darr; / Comp.&darr;</th><th>Acc.&darr; / Comp.&darr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="11">Reconstruction models without language (reference)</td></tr>
+          <tr><td>VGGT</td><td>&times;</td><td class="sep">0.335 / 0.598</td><td>0.056 / 0.951</td><td class="sep">0.026 / 0.985</td><td>0.052 / 0.968</td><td class="sep">98.85 / 96.98 / 88.42</td><td class="sep">0.037 / 0.397</td><td>0.167 / 0.491</td><td class="sep">0.272 / 0.278</td><td>0.024 / 0.026</td></tr>
+          <tr><td>&pi;<sup>3</sup></td><td>&times;</td><td class="sep">0.280 / 0.616</td><td>0.054 / 0.956</td><td class="sep">0.018 / 0.993</td><td>0.037 / 0.985</td><td class="sep">99.10 / 97.24 / 87.73</td><td class="sep">0.032 / 0.359</td><td>0.073 / 0.277</td><td class="sep">0.190 / 0.214</td><td>0.016 / 0.022</td></tr>
+          <tr><td>CUT3R</td><td>&check;</td><td class="sep">0.419 / 0.521</td><td>0.081 / 0.914</td><td class="sep">0.060 / 0.965</td><td>0.111 / 0.883</td><td class="sep">95.72 / 92.41 / 75.35</td><td class="sep">0.096 / 0.627</td><td>0.203 / 0.631</td><td class="sep">0.604 / 0.730</td><td>0.024 / 0.027</td></tr>
+          <tr><td>StreamVGGT</td><td>&check;</td><td class="sep">0.313 / 0.634</td><td>0.051 / 0.960</td><td class="sep">0.054 / 0.971</td><td>0.164 / 0.720</td><td class="sep">98.43 / 95.00 / 75.26</td><td class="sep">0.049 / 0.497</td><td>0.232 / 0.711</td><td class="sep">0.645 / 0.624</td><td>0.046 / 0.030</td></tr>
+          <tr class="group"><td colspan="11">MLLMs that output geometry</td></tr>
+          <tr><td>G<sup>2</sup>VLM-2B</td><td>&times;</td><td class="sep"><b>0.319</b> / 0.543</td><td><b>0.077</b> / <b>0.935</b></td><td class="sep">0.062 / <b>0.972</b></td><td>0.123 / 0.858</td><td class="sep">96.58 / 92.29 / 57.25</td><td class="sep">0.138 / 1.383</td><td>0.285 / 1.452</td><td class="sep"><b>0.518</b> / <b>0.306</b></td><td>0.064 / <b>0.022</b></td></tr>
+          <tr><td>GeoVR-&Omega;-4B<sup>*</sup></td><td>&times;</td><td class="sep">0.418 / 0.508</td><td>0.086 / 0.921</td><td class="sep">0.096 / 0.914</td><td>0.242 / 0.548</td><td class="sep">29.54 / 30.79 / 4.86</td><td class="sep">0.191 / 4.163</td><td>0.393 / 4.194</td><td class="sep">0.851 / 0.999</td><td>0.085 / 0.044</td></tr>
+          <tr><td>DepthVLM-4B</td><td>&times;</td><td class="sep">0.482 / 0.481</td><td>0.096 / 0.909</td><td class="sep">0.103 / 0.899</td><td>0.085 / 0.930</td><td class="sep na">&ndash;</td><td class="sep na">&ndash;</td><td class="na">&ndash;</td><td class="sep na">&ndash;</td><td class="na">&ndash;</td></tr>
+          <tr><td>Cambrian-P-7B</td><td>&check;</td><td class="sep na">&ndash;</td><td class="na">&ndash;</td><td class="sep na">&ndash;</td><td class="na">&ndash;</td><td class="sep">61.51 / 61.51 / 24.59</td><td class="sep">0.075 / 0.906</td><td>0.311 / 2.647</td><td class="sep na">&ndash;</td><td class="na">&ndash;</td></tr>
+          <tr class="ours"><td>Uspace-4B (ours)</td><td>&check;</td><td class="sep">0.326 / <b>0.568</b></td><td>0.083 / 0.928</td><td class="sep"><b>0.056</b> / 0.964</td><td>0.077 / <b>0.944</b></td><td class="sep"><b>97.93</b> / <b>94.11</b> / <b>75.80</b></td><td class="sep">0.065 / <b>0.767</b></td><td><b>0.168</b> / <b>0.699</b></td><td class="sep">0.817 / 0.847</td><td><b>0.042</b> / 0.029</td></tr>
+          <tr class="ours"><td>Uspace-9B (ours)</td><td>&check;</td><td class="sep">0.365 / <b>0.568</b></td><td>0.085 / 0.923</td><td class="sep">0.057 / 0.967</td><td><b>0.076</b> / 0.941</td><td class="sep">97.67 / 93.88 / 74.78</td><td class="sep"><b>0.064</b> / 0.772</td><td>0.179 / <b>0.699</b></td><td class="sep">0.790 / 0.718</td><td>0.044 / 0.028</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">
+      All methods are evaluated with the same scoring code, and video frames arrive in temporal order.
+      <i>Online</i>: causal temporal backbone. <sup>*</sup>: pretrained geometry heads with a scale predicted from the full sequence.
+      <b>Bold</b> marks the best result among MLLMs. More video benchmarks are in the paper's appendix.
+    </p>
+  </details>
+</div>
+</section>
+
+<!-- ============================== Efficiency ============================== -->
+<section class="sec" id="efficiency">
+<div class="wrap">
+  <header class="sec-head reveal">
+    <div>
+      <p class="eyebrow"><span class="idx">04</span><span class="eb-rule" aria-hidden="true"></span>Efficiency</p>
+      <h2>4.7&ndash;5.7&times; faster per frame than an external 3D expert</h2>
+    </div>
+    <p class="lede">Per-frame latency and peak GPU memory on one H100 GPU, dense depth and camera pose included, after <i>k</i> frames of a stream. Uspace uses about as much memory as Stream3D-VLM-4B, stays faster than Cambrian-P, and is close to the reconstruction-only CUT3R in speed.</p>
+  </header>
+  <figure class="lat chart reveal" id="lat">
+    <div class="lat-grid">
+      <div class="lat-panel plate"><h3>Per-frame latency</h3>
+      <svg viewBox="0 52 680 278" role="img" aria-label="Per-frame latency after 32, 90 and 360 streamed frames: Stream3D-VLM-4B 158, 152 and 228 ms; Cambrian-P 38, 44 and 77 ms; Uspace-4B 31, 33 and 40 ms; CUT3R 28, 28 and 28 ms.">
+        <line class="gridl" x1="70" y1="190" x2="670" y2="190"/><line class="gridl" x1="70" y1="110" x2="670" y2="110"/>
+        <text x="60" y="274" text-anchor="end">0</text><text x="60" y="194" text-anchor="end">100 ms</text><text x="60" y="114" text-anchor="end">200 ms</text>
+        <g class="grp">
+          <rect class="b s3d" x="85" y="143.8" width="38" height="126.2" rx="2"/><text class="v s3d" x="104" y="136.8" text-anchor="middle">158</text>
+          <rect class="b camp" x="129" y="239.8" width="38" height="30.2" rx="2"/><text class="v camp" x="148" y="232.8" text-anchor="middle">38</text>
+          <rect class="b ours" x="173" y="245.2" width="38" height="24.8" rx="2"/><text class="v ours" x="192" y="238.2" text-anchor="middle">31</text>
+          <rect class="b cut" x="217" y="247.4" width="38" height="22.6" rx="2"/><text class="v cut" x="236" y="240.4" text-anchor="middle">28</text>
+        </g>
+        <g class="grp">
+          <rect class="b s3d" x="285" y="148.4" width="38" height="121.6" rx="2"/><text class="v s3d" x="304" y="141.4" text-anchor="middle">152</text>
+          <rect class="b camp" x="329" y="234.9" width="38" height="35.1" rx="2"/><text class="v camp" x="348" y="227.9" text-anchor="middle">44</text>
+          <rect class="b ours" x="373" y="243.9" width="38" height="26.1" rx="2"/><text class="v ours" x="392" y="236.9" text-anchor="middle">33</text>
+          <rect class="b cut" x="417" y="247.4" width="38" height="22.6" rx="2"/><text class="v cut" x="436" y="240.4" text-anchor="middle">28</text>
+        </g>
+        <g class="grp">
+          <rect class="b s3d" x="485" y="87.4" width="38" height="182.6" rx="2"/><text class="v s3d" x="504" y="80.4" text-anchor="middle">228</text>
+          <rect class="b camp" x="529" y="208.3" width="38" height="61.7" rx="2"/><text class="v camp" x="548" y="201.3" text-anchor="middle">77</text>
+          <rect class="b ours" x="573" y="238.1" width="38" height="31.9" rx="2"/><text class="v ours" x="592" y="231.1" text-anchor="middle">40</text>
+          <rect class="b cut" x="617" y="247.4" width="38" height="22.6" rx="2"/><text class="v cut" x="636" y="240.4" text-anchor="middle">28</text>
+        </g>
+        <line class="base" x1="70" y1="270" x2="670" y2="270"/>
+        <text x="170" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 32</text><text x="370" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 90</text><text x="570" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 360</text>
+        <text x="370" y="318" text-anchor="middle">frames streamed so far</text>
+      </svg>
+      </div>
+      <div class="lat-panel plate"><h3>Peak GPU memory</h3>
+      <svg viewBox="0 52 680 278" role="img" aria-label="Peak GPU memory after 32, 90 and 360 streamed frames: Stream3D-VLM-4B 10, 11 and 14 GiB; Cambrian-P 16, 17 and 21 GiB; Uspace-4B 11, 11 and 14 GiB; CUT3R 4, 4 and 8 GiB.">
+        <line class="gridl" x1="70" y1="190" x2="670" y2="190"/><line class="gridl" x1="70" y1="110" x2="670" y2="110"/>
+        <text x="60" y="274" text-anchor="end">0</text><text x="60" y="194" text-anchor="end">10 GiB</text><text x="60" y="114" text-anchor="end">20 GiB</text>
+        <g class="grp">
+          <rect class="b s3d mem" x="85" y="188.6" width="38" height="81.4" rx="2"/><text class="v s3d mem" x="104" y="181.6" text-anchor="middle">10</text>
+          <rect class="b camp mem" x="129" y="140.4" width="38" height="129.6" rx="2"/><text class="v camp mem" x="148" y="133.4" text-anchor="middle">16</text>
+          <rect class="b ours mem" x="173" y="178.6" width="38" height="91.4" rx="2"/><text class="v ours mem" x="192" y="171.6" text-anchor="middle">11</text>
+          <rect class="b cut mem" x="217" y="240.4" width="38" height="29.6" rx="2"/><text class="v cut mem" x="236" y="233.4" text-anchor="middle">4</text>
+        </g>
+        <g class="grp">
+          <rect class="b s3d mem" x="285" y="184.3" width="38" height="85.7" rx="2"/><text class="v s3d mem" x="304" y="177.3" text-anchor="middle">11</text>
+          <rect class="b camp mem" x="329" y="133.7" width="38" height="136.3" rx="2"/><text class="v camp mem" x="348" y="126.7" text-anchor="middle">17</text>
+          <rect class="b ours mem" x="373" y="178.6" width="38" height="91.4" rx="2"/><text class="v ours mem" x="392" y="171.6" text-anchor="middle">11</text>
+          <rect class="b cut mem" x="417" y="234.7" width="38" height="35.3" rx="2"/><text class="v cut mem" x="436" y="227.7" text-anchor="middle">4</text>
+        </g>
+        <g class="grp">
+          <rect class="b s3d mem" x="485" y="161.7" width="38" height="108.3" rx="2"/><text class="v s3d mem" x="504" y="154.7" text-anchor="middle">14</text>
+          <rect class="b camp mem" x="529" y="101.8" width="38" height="168.2" rx="2"/><text class="v camp mem" x="548" y="94.8" text-anchor="middle">21</text>
+          <rect class="b ours mem" x="573" y="159.2" width="38" height="110.8" rx="2"/><text class="v ours mem" x="592" y="152.2" text-anchor="middle">14</text>
+          <rect class="b cut mem" x="617" y="208" width="38" height="62" rx="2"/><text class="v cut mem" x="636" y="201" text-anchor="middle">8</text>
+        </g>
+        <line class="base" x1="70" y1="270" x2="670" y2="270"/>
+        <text x="170" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 32</text><text x="370" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 90</text><text x="570" y="292" text-anchor="middle"><tspan font-style="italic">k</tspan> = 360</text>
+        <text x="370" y="318" text-anchor="middle">frames streamed so far</text>
+      </svg>
+      </div>
+    </div>
+    <figcaption class="lat-legend"><span class="s3d">Stream3D-VLM-4B</span><span class="camp">Cambrian-P</span><span class="ours">Uspace-4B</span><span class="cut">CUT3R</span></figcaption>
+  </figure>
+</div>
+</section>
+</main>
+
+<!-- ============================== BibTeX ============================== -->
+<section class="cite on-dark" id="bibtex">
+<div class="wrap cite-grid">
+  <header class="cite-head reveal">
+    <p class="eyebrow">Citation</p>
+    <h2>Cite Uspace</h2>
+    <p class="lede">If Uspace is useful for your research, please cite the paper.</p>
+  </header>
+  <div class="bib">
+    <button class="copy" id="copy-bibtex" type="button" aria-label="Copy BibTeX to clipboard"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span id="copy-label">Copy</span></button>
+<pre><code id="bibtex-text">@misc{guan2026uspace,
+  title   = {One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction},
+  author  = {Guan, Yiran and Wang, Cheng and Liu, Yuhan and Fu, Pei and
+             Luo, Zhenbo and Luan, Jian and Liang, Dingkang and Bai, Xiang},
+  year    = {2026}
+}</code></pre>
+  </div>
+</div>
+</section>
+
+<footer class="foot on-dark">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <svg class="foot-logo" viewBox="-40 -1825.6 7187.4 2345.6" aria-hidden="true" focusable="false"><use href="#uspace-wordmark"/></svg>
+      <p>One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction</p>
+    </div>
+    <nav class="foot-links" aria-label="Resources">
+      <a class="soon" data-link="paper" aria-disabled="true">Paper<svg class="ext" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+      <a data-link="code" href="https://github.com/H-EmbodVis/Uspace" target="_blank" rel="noopener">Code<svg class="ext" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+      <a data-link="model4B" aria-label="Uspace-4B on Hugging Face" href="https://huggingface.co/Catalan258/Uspace-4B" target="_blank" rel="noopener">Uspace-4B<svg class="ext" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+      <a data-link="model9B" aria-label="Uspace-9B on Hugging Face" href="https://huggingface.co/Catalan258/Uspace-9B" target="_blank" rel="noopener">Uspace-9B<svg class="ext" viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a>
+    </nav>
+    <div class="foot-base">
+      <p>VLR Lab, HUST <span aria-hidden="true">&middot;</span> SeerRay-Lab, Xiaomi Inc.</p>
+      <p>Benchmark numbers are copied from the paper's tables and figures; the case studies and the gallery replay the model's own outputs.</p>
+      <a class="to-top" href="#top">Back to top <span aria-hidden="true">&uarr;</span></a>
+    </div>
+  </div>
+</footer>
+
+<script src="static/js/vendor/gsap.min.js"></script>
+<script src="static/js/vendor/ScrollTrigger.min.js"></script>
+<script src="static/js/cloud.js"></script>
+<script src="static/js/main.js"></script>
+<script src="static/js/cases.js"></script>
+</body>
+</html>
