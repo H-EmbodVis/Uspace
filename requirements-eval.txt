@@ -1,0 +1,17 @@
+# Benchmark evaluation (docs/EVAL.md), on top of the core requirements.
+-r requirements.txt
+# Qwen3.5 Gated-DeltaNet kernels (GPU); every paper number was produced with them
+flash-linear-attention==0.4.2
+# geometry scorers (G2VLM evaluation harness, eval/geometry/install_harness.sh)
+hydra-core
+omegaconf
+rootutils
+pandas
+evo==1.31.0
+open3d
+# spatial benchmarks (official scorers, VSI-Bench video decoding, Stream3D-Bench judge)
+loguru
+datasets
+decord
+openai
+tenacity

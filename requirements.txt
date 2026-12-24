@@ -1,0 +1,30 @@
+# Uspace core: model code (model/, scene_recon/), Python API (uspace_infer/) and the shared parts of training and
+# evaluation. Versions of the paper runs: Python 3.12, PyTorch 2.6.0 (CUDA 12.4), transformers 5.2.0, tokenizers 0.22.2,
+# peft 0.19.1, accelerate 1.4.0, safetensors 0.6.2, numpy 2.1.2.
+#
+# The model code subclasses transformers' Qwen3.5 / Qwen3-VL modeling, so transformers, tokenizers and peft are pinned.
+# Extras: requirements-train.txt (training + data preparation), requirements-eval.txt (benchmarks),
+# demo/requirements.txt (web demo / Hugging Face Space).
+#
+# GPU machines: also install the Gated-DeltaNet kernels of Qwen3.5 (training and evaluation used them):
+#     pip install flash-linear-attention==0.4.2
+# Without them a slower PyTorch fallback runs. Do not install them on a CPU-only machine (transformers then calls the
+# Triton kernels on CPU tensors).
+# If peft fails with "Found an incompatible version of torchao", an old torchao (< 0.16) is installed; remove or
+# upgrade it (Uspace does not use it).
+torch>=2.5
+torchvision
+transformers==5.2.0
+tokenizers==0.22.2
+peft==0.19.1
+accelerate>=1.4.0
+safetensors>=0.4.5
+huggingface_hub
+numpy>=1.26,<2.3
+opencv-python>=4.8
+Pillow>=10.0
+scipy>=1.11
+einops>=0.8
+pyyaml
+# frame sizing of offline image / video inputs (training and the offline benchmarks); exactly this version
+qwen-vl-utils==0.0.14

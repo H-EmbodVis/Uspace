@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# local data, third-party checkouts, weights and outputs (see docs/DATA.md, docs/EVAL.md)
+data/
+!eval/geometry/g2vlm_overlay/configs/data/
+eval/geometry/g2vlm_overlay/configs/data/*
+!eval/geometry/g2vlm_overlay/configs/data/relpose-angular.yaml
+third_party/
+outputs/
+checkpoints/
+runs/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+# demo / tools
+.gradio/
+flagged/
+
+# editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

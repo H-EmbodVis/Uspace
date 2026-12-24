@@ -1,0 +1,119 @@
+# Uspace-4B: the released training recipe (the paper's Uspace-4B model).
+#
+# One stage on Qwen3.5-4B: geometry windows of 36 datasets (geometry_mix.txt, 43 lists) mixed with the 995K-sample
+# spatial-language corpus (semantic_mix.json), every language sample seen exactly once. Trainable: LoRA r16 on every
+# LLM linear layer, the ViT + merger, StreamLink (--geo_context), the camera / scale / DPT depth heads and the
+# 3-row state-token head of the language stream.
+#
+# Launch: bash scripts/train.sh configs/train/uspace_4b.yaml   (see docs/TRAINING.md)
+#
+# `args` holds every trainer flag of the paper run with its effective value (the de-duplicated command line;
+# true = bare flag, false = "--flag False", a list = several values). Flags not listed keep the trainer defaults.
+# Paper run: 8 nodes x 8 GPUs (80 GB), world size 64. The step count is not a flag: it follows from the corpus size,
+# the world size and --sem_mix_schedule (41,459 steps at world size 64; docs/TRAINING.md "Fewer GPUs").
+
+model:
+  base: Qwen/Qwen3.5-4B            # USPACE_BASE_CKPT unless already set (a local copy of the HF repo works too)
+
+data:                              # paths relative to this file; ${USPACE_DATA_ROOT} is substituted at launch
+  geometry: geometry_mix.txt       # -> --jsonl <list@weight,...> (43 lists; the order is part of the recipe)
+  source_sampling: source_sampling.json   # -> --source_sampling (per-source window sampling: co-visibility windows)
+  semantic: semantic_mix.json      # -> --semantic_cfg (language corpus, streaming layout, joint geometry lookups)
+
+env:
+  USPACE_BASE_ARCH: qwen3_5         # Qwen3.5 backbone (model/qwen35)
+  USPACE_QWEN35_DEPTH_INIT: none    # DPT depth head trained from scratch
+  USPACE_MAX_GPU_MEM_GB: "74"       # per-process CUDA memory cap used on the 80 GB GPUs
+  USPACE_NPZ_ARR_MAX: "2"           # per-worker cache of decoded npz arrays (host-memory bound)
+  USPACE_NPZ_CACHE_MAX: "1"         # per-worker cache of open npz files
+  SCENE_RECON_IMAGE_RESAMPLE: bicubic
+  SCENE_RECON_DEPTH_INTERP: bilinear
+  PYTORCH_CUDA_ALLOC_CONF: expandable_segments:True,max_split_size_mb:512
+  CUBLAS_WORKSPACE_CONFIG: ":4096:8"
+  DDP_TIMEOUT_SEC: "3600"          # collective timeout (rank 0 writes checkpoints while the others wait)
+  TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC: "3600"
+  TORCH_NCCL_ASYNC_ERROR_HANDLING: "1"
+  PYTHONFAULTHANDLER: "1"
+
+args:
+  # ---- schedule: one epoch over the language corpus; steps derived (41,459 at world size 64) ----
+  epochs: 1
+  steps: 0
+  seed: 0
+  sem_mix_schedule: "0.95:0.3"     # geometry share of the rank-steps: 95% at the first step -> 30% at the last
+  warmup_steps: 180
+  decay_frac: 0.25                 # linear decay to 0 over the last quarter of the steps
+  # ---- trainable modules + learning rates (AdamW, fp32 master weights under bf16 autocast) ----
+  master_fp32: true
+  use_lora: true
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  lora_target: q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj,in_proj_qkv,in_proj_z,out_proj
+  lr_lora: 1.0e-4
+  lr_heads: 2.0e-4                 # camera tokens + projector + camera head; also StreamLink gc_new / gc_cam
+  lr_depth: 1.0e-4
+  lr_scale: 2.0e-4
+  train_depth_head: true
+  train_vit: true
+  lr_vit: 1.0e-5
+  vit_lr_delay_steps: 710          # ViT lr 0 for the first 710 steps ...
+  vit_lr_warmup_steps: 360         # ... then a linear ramp over 360 steps
+  geo_context: true                # StreamLink: 4 blocks copied from ViT blocks 20-23, window 8, 4 sinks (lr 2e-5)
+  clip_grad_mode: per_group
+  clip_max_norms: camera_tokens=190,heads=44,depth=4.1,scale=29.6,lora=6.0,gc_blocks=20,gc_new=130,gc_cam=100,vit=730
+  # ---- geometry: normalisation, heads, losses ----
+  geom_norm: anchor
+  anchor_stat: mean
+  anchor_max_range_m: 50
+  anchor_selfnorm_mask: pred_grid
+  depth_scale_reg: 0.05
+  scale_head_type: mlp_frame
+  scale_metric_only: true
+  scale_head_bias_init: 1.41
+  depth_loss_type: log_l1
+  quat_sign_invariant: true
+  weight_trans: 5
+  weight_rot: 10
+  weight_focal: 0.5
+  weight_rel_rot: 2.0
+  weight_rel_tdir: 0.5
+  camera_loss_weight: 1
+  depth_loss_weight: 1
+  scale_loss_weight: 1
+  # ---- geometry windows: n in {2,4,8,16,32} with weights 1:2:3:10:15, 64 frames per GPU and geometry step ----
+  frames_range: [2, 32]
+  frames_budget: 64
+  frames_pow2: true
+  frames_pow2_mass: "2:1,4:2,8:3,16:10,32:15"
+  frames_budget_per_rank: true
+  exact_window: true
+  window_no_pad: true
+  pad_short: false
+  sampling_profile: v11
+  min_interval: 1
+  max_interval: 4
+  max_pixels: 262144               # <= 512^2 pixels per frame
+  batch_size: 1
+  # ---- streaming model / kernels ----
+  enable_stream_attn: true
+  keyframe_stride: 1
+  attn_impl: flash_attention_2
+  fast_kernels: true               # Liger RMSNorm / SwiGLU, FLA causal conv1d (training only; same math)
+  ddp_bf16_grads: true
+  # ---- data loading ----
+  lazy_records: true
+  num_workers: 16
+  prefetch_factor: 6
+  loader_worker_threads: 1
+  # ---- logging / checkpoints ----
+  log_every: 10
+  log_grad_norms: true
+  save_every: 700
+  trainer_state_every: 700
+  keep_last_trainer_states: 2      # optimizer states kept for resuming (heads / LoRA / ViT of every save are kept)
+
+cluster:                           # informational; scripts/train.sh takes the topology from the environment
+  nnodes: 8
+  nproc_per_node: 8
+  gpu: 80 GB

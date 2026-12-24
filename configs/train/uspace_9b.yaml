@@ -1,0 +1,13 @@
+# Uspace-9B: the 4B recipe on Qwen3.5-9B (the paper's Uspace-9B model). Data, schedule and every other
+# hyper-parameter are those of uspace_4b.yaml; the 9B vision encoder has 27 blocks, so StreamLink copies its last four
+# blocks (23-26) instead of blocks 20-23.
+#
+# Launch: bash scripts/train.sh configs/train/uspace_9b.yaml   (paper run: 8 nodes x 8 GPUs, 80 GB)
+
+base: uspace_4b.yaml
+
+model:
+  base: Qwen/Qwen3.5-9B
+
+args:
+  geo_context_copy_from: 23

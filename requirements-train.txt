@@ -1,0 +1,17 @@
+# Training (docs/TRAINING.md) and data preparation (docs/DATA.md), on top of the core requirements.
+-r requirements.txt
+# Qwen3.5 Gated-DeltaNet kernels (GPU). The paper runs used 0.4.2 with one autotune patch, see docs/TRAINING.md.
+fla-core==0.4.2
+flash-linear-attention==0.4.2
+# --fast_kernels (RMSNorm / SwiGLU kernels), version of the paper runs
+liger-kernel==0.8.4
+tensorboard
+# FlashAttention 2 (the paper runs used 2.7.4.post1). Install it separately, it needs the installed torch:
+#     pip install flash-attn==2.7.4.post1 --no-build-isolation
+#
+# data preparation (data_process/, scene_recon/semantic/build_*.py, extract_*.py)
+pandas
+pyarrow
+decord
+# only for the extractors that need them (see each script's docstring):
+#   h5py (Hypersim), av (FlyingIndoors), open3d (ScanNet++ DSLR mesh depth), nuscenes-devkit (nuScenes)

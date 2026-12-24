@@ -1,0 +1,107 @@
+{
+ "_comment": "Uspace language mix: the 995K-sample corpus (main1m_v3) traversed once, p_geom_turn 0.2 of the geometry rank-steps in the streaming turn layout, streams of up to 64 frames, <camera> after every visual block of offline samples, offline videos in the one-frame-per-temporal-patch format, and joint geometry supervision of the s3d / spar / vsi samples whose scenes have ground truth. Source weights are unused in epoch mode (the corpus fixes the counts). The geometry / language step ratio comes from the trainer flag --sem_mix_schedule 0.95:0.3.",
+ "corpus": "${USPACE_DATA_ROOT}/uspace_index/language/corpus/main1m_v3.jsonl",
+ "p_sem": 0.4,
+ "p_geom_turn": 0.2,
+ "max_frames": 64,
+ "contig_modes": [
+  "forward",
+  "realtime"
+ ],
+ "p_contig": 0.5,
+ "max_offline_tokens": 12288,
+ "state_ids": [
+  248316,
+  248317,
+  248318
+ ],
+ "focal_gamma": 2.0,
+ "focal_alpha": "dynamic",
+ "w_state": 1.0,
+ "w_answer": 1.0,
+ "w_sem": 1.0,
+ "sources": [
+  {
+   "name": "s3d",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/s3d_train_noeval_v3.jsonl",
+   "weight": 0.343786
+  },
+  {
+   "name": "ost",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/ost_train_noeval_v1.jsonl",
+   "weight": 0.0031765
+  },
+  {
+   "name": "ost_chat",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/ost_train_noeval_v1.jsonl",
+   "weight": 0.0031765
+  },
+  {
+   "name": "vsi",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/vsi_train_noeval_v4.jsonl",
+   "weight": 0.326597
+  },
+  {
+   "name": "spar",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/spar_train_noeval_v3.jsonl",
+   "weight": 0.120325
+  },
+  {
+   "name": "mindcube",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/mindcube_train_noeval_v4.jsonl",
+   "weight": 0.00799
+  },
+  {
+   "name": "img_qa",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/img_qa_v1.jsonl",
+   "weight": 0.095682
+  },
+  {
+   "name": "vid_llava",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/vid_llava_v1.jsonl",
+   "weight": 0.031999
+  },
+  {
+   "name": "vid_cinepile",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/vid_cinepile_v1.jsonl",
+   "weight": 0.008072
+  },
+  {
+   "name": "os_pm",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/os_pm_v2.jsonl",
+   "weight": 0.034196
+  },
+  {
+   "name": "os_pqa",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/os_pqa_v1.jsonl",
+   "weight": 0.01095
+  },
+  {
+   "name": "os_pint",
+   "index": "${USPACE_DATA_ROOT}/uspace_index/language/index/os_pint_v1.jsonl",
+   "weight": 0.00905
+  }
+ ],
+ "offline_camera": true,
+ "joint_geo": {
+  "lookup": [
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/s3d_gt_scannetpp.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/s3d_gt_ca1m.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/s3d_gt_scannet.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/spar_gt_scannet.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/spar_gt_scannetpp.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/spar_gt_structured3d.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/vsi_gt_hypersim.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/vsi_gt_scannet.jsonl",
+   "${USPACE_DATA_ROOT}/uspace_index/language/joint_geo/vsi_gt_scannetppv2.jsonl"
+  ],
+  "sources": [
+   "s3d",
+   "spar",
+   "vsi"
+  ],
+  "min_valid_frames": 2,
+  "w_geo": 1.0
+ },
+ "video_rep2": true
+}

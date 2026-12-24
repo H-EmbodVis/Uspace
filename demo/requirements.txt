@@ -1,0 +1,24 @@
+# Uspace inference + demo (also the requirements file of a Hugging Face Space built from this repo).
+# Model stack: the versions Uspace was trained and evaluated with.
+torch>=2.5
+torchvision>=0.18.0
+transformers==5.2.0
+tokenizers>=0.22.0,<0.23
+peft==0.19.1
+accelerate>=0.34.0
+safetensors>=0.4.5
+huggingface_hub>=0.30
+numpy>=1.26.0,<2.3
+opencv-python-headless>=4.8.0
+Pillow>=10.0.0
+scipy>=1.11.0
+einops>=0.7.0
+omegaconf>=2.3
+# GPU only, recommended: Gated-DeltaNet kernels for Qwen3.5 (training / evaluation used 0.4.2). Without them a slower
+# PyTorch fallback runs. Do not install them on a machine without a GPU (Transformers then picks the Triton kernels
+# even for CPU tensors).
+#   pip install flash-linear-attention==0.4.2
+# demo
+gradio>=5.0,<7
+plotly>=5.20
+matplotlib>=3.8

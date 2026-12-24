@@ -1,0 +1,50 @@
+# Uspace geometry training mix: 43 lists of 36 datasets (42 sources; ASE has two lists).
+# One entry per line: <jsonl>@<weight>. Weight w = floor(w) copies of every record of the list + a fixed subset of
+# round(frac(w) * n) records (seeded by the file basename, scene_recon/record_store.py), so keep the file names.
+# The ORDER of the lines is part of the recipe (it fixes the dataset indices of the geometry permutation).
+# ${USPACE_DATA_ROOT} is substituted by scripts/train.sh; build / download the lists as described in docs/DATA.md.
+# trailing comment: source name, unique sequences of the source (ASE: both lists together)
+
+${USPACE_DATA_ROOT}/scene_recon/derived_v14/q0/derived_v14__co3dv2_full41cat_train_all.jsonl@13.722694    # co3dv2, 21883
+${USPACE_DATA_ROOT}/scene_recon/derived_v14/q0/derived_v13__wildrgbd_train_noeval_v2.jsonl@6.215863    # wildrgbd, 22709
+${USPACE_DATA_ROOT}/scene_recon/scannetpp_scene_recon_full16/scene_recon_train.jsonl@16.937931    # scannetpp, 6943
+${USPACE_DATA_ROOT}/scene_recon/derived_v14/q0/dl3dv_split__scene_recon_dl3dv_train.jsonl@11.562726    # dl3dv, 9984
+${USPACE_DATA_ROOT}/scene_recon/uco3d_split/scene_recon_uco3d_train.jsonl@24.917377    # uco3d, 3933
+${USPACE_DATA_ROOT}/scene_recon/ca1m_split/scene_recon_ca1m_train_noeval.jsonl@25.520079    # ca1m, 3058
+${USPACE_DATA_ROOT}/scene_recon/megadepthx_split/scene_recon_megadepthx_train.jsonl@19.518553    # megadepthx, 3510
+${USPACE_DATA_ROOT}/scene_recon/taskonomy_split/scene_recon_taskonomy_train.jsonl@30.503096    # taskonomy, 2134
+${USPACE_DATA_ROOT}/scene_recon/flyingindoors_split/scene_recon_flyingindoors_train.jsonl@8.026170    # flyingindoors, 7102
+${USPACE_DATA_ROOT}/scene_recon/derived_v14/q0/scenenet_split__scene_recon_scenenet_train.jsonl@3.124000    # scenenet, 16865
+${USPACE_DATA_ROOT}/scene_recon/arkitscenes_split/scene_recon_arkitscenes_train.jsonl@39.012920    # arkitscenes, 1309
+${USPACE_DATA_ROOT}/scene_recon/3rscan_split/scene_recon_3rscan_train.jsonl@39.427288    # 3rscan, 1277
+${USPACE_DATA_ROOT}/scene_recon/scannet_split/scene_recon_scannet_train_noeval.jsonl@42.395782    # scannet, 1107
+${USPACE_DATA_ROOT}/scene_recon/derived_v14/q0/hm3d_scene_recon_split30__scene_recon_train.jsonl@1.000000    # hm3d, 41178
+${USPACE_DATA_ROOT}/scene_recon/scannetpp_dslr_split/scene_recon_scannetpp_dslr_train.jsonl@49.100405    # scannetpp_dslr, 824
+${USPACE_DATA_ROOT}/scene_recon/ase_split/scene_recon_ase_train.jsonl@11.826420    # ase, 3269
+${USPACE_DATA_ROOT}/scene_recon/ase_full_split/scene_recon_ase_full_train.jsonl@11.826420    # ase, 3269
+${USPACE_DATA_ROOT}/scene_recon/tartanground_split/scene_recon_tartanground_train.jsonl@2.775118    # tartanground, 13024
+${USPACE_DATA_ROOT}/scene_recon/derived_noeval/mp3d_habitat_scene_recon/scene_recon_train_noeval.jsonl@13.275984    # mp3d, 2587
+${USPACE_DATA_ROOT}/scene_recon/mapfree_split/scene_recon_mapfree_train.jsonl@39.028374    # mapfree, 880
+${USPACE_DATA_ROOT}/scene_recon/omniworld_split/scene_recon_omniworld_train_noeval.jsonl@3.189535    # omniworld, 10317
+${USPACE_DATA_ROOT}/scene_recon/tartanair2mc_split/scene_recon_tartanair2mc_train.jsonl@12.985067    # tartanair2mc, 2368
+${USPACE_DATA_ROOT}/scene_recon/tartangroundmc_split/scene_recon_tartangroundmc_train.jsonl@13.431298    # tartangroundmc, 2209
+${USPACE_DATA_ROOT}/scene_recon/infinigentraj_split/scene_recon_infinigentraj_train.jsonl@15.889392    # infinigentraj, 1822
+${USPACE_DATA_ROOT}/scene_recon/aerialmegadepth_split/scene_recon_aerialmegadepth_train.jsonl@47.971725    # aerialmegadepth, 581
+${USPACE_DATA_ROOT}/scene_recon/kubric_split/scene_recon_kubric_train.jsonl@15.665004    # kubric, 1630
+${USPACE_DATA_ROOT}/scene_recon/tartanair_split/scene_recon_tartanair_train.jsonl@20.161254    # tartanair, 990
+${USPACE_DATA_ROOT}/scene_recon/megadepth_split/scene_recon_megadepth_train.jsonl@51.000613    # megadepth, 342
+${USPACE_DATA_ROOT}/scene_recon/matrixcity_split/scene_recon_matrixcity_train.jsonl@10.073158    # matrixcity, 1678
+${USPACE_DATA_ROOT}/scene_recon/hypersim_split/scene_recon_hypersim_train.jsonl@27.369793    # hypersim, 611
+${USPACE_DATA_ROOT}/scene_recon/dynreplica_split/scene_recon_dynreplica_train_full483.jsonl@28.666414    # dynreplica, 483
+${USPACE_DATA_ROOT}/scene_recon/waymo_scene_recon/scene_recon_train.jsonl@14.646715    # waymo, 798
+${USPACE_DATA_ROOT}/scene_recon/derived_mix1/nuscenes_train_3cam.jsonl@5.223244    # nuscenes, 2100
+${USPACE_DATA_ROOT}/scene_recon/argoverse2_scene_recon/scene_recon_train_fixed.jsonl@19.527594    # argoverse2, 442
+${USPACE_DATA_ROOT}/scene_recon/vkitti2_split/scene_recon_vkitti2_train.jsonl@48.090484    # vkitti2, 172
+${USPACE_DATA_ROOT}/scene_recon/mvssynth_split/scene_recon_mvssynth_train.jsonl@50.474833    # mvssynth, 114
+${USPACE_DATA_ROOT}/scene_recon/kitti360_split/scene_recon_kitti360_train.jsonl@28.770655    # kitti360, 200
+${USPACE_DATA_ROOT}/scene_recon/blendedmvs_split/scene_recon_blendedmvs_train.jsonl@51.630507    # blendedmvs, 101
+${USPACE_DATA_ROOT}/scene_recon/pointodyssey_split/scene_recon_pointodyssey_train.jsonl@51.124326    # pointodyssey, 102
+${USPACE_DATA_ROOT}/scene_recon/infinigensv_split/scene_recon_infinigensv_train.jsonl@50.075507    # infinigensv, 79
+${USPACE_DATA_ROOT}/scene_recon/unreal4k_split/scene_recon_unreal4k_train.jsonl@49.949054    # unreal4k, 36
+${USPACE_DATA_ROOT}/scene_recon/spring_split/scene_recon_spring_train.jsonl@49.040889    # spring, 33
+${USPACE_DATA_ROOT}/scene_recon/matrixcityaerial_split/scene_recon_matrixcityaerial_train.jsonl@51.376170    # matrixcityaerial, 21

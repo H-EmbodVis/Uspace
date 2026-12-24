@@ -1,0 +1,5 @@
+# Smoke subset of geometry_mix.txt (data_process/make_smoke_subset.py): 8 records of 4 lists, weight 1.
+${USPACE_DATA_ROOT}/uspace_index/smoke/geometry/scannet_smoke_train.jsonl@1
+${USPACE_DATA_ROOT}/uspace_index/smoke/geometry/uco3d_smoke_train.jsonl@1
+${USPACE_DATA_ROOT}/uspace_index/smoke/geometry/hypersim_smoke_train.jsonl@1
+${USPACE_DATA_ROOT}/uspace_index/smoke/geometry/tartanair_smoke_train.jsonl@1
