@@ -14,12 +14,12 @@
 
 # One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction
 
-![Paper](https://img.shields.io/badge/Paper-003366?style=for-the-badge&logo=arxiv&logoColor=white)
+[![Paper](https://img.shields.io/badge/Paper-003366?style=for-the-badge&logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.41456)
 [![Project Page](https://img.shields.io/badge/Project%20Page-2F5F8A?style=for-the-badge&logo=googlehome&logoColor=white)](https://h-embodvis.github.io/Uspace/)
 [![Model Weights](https://img.shields.io/badge/Model%20Weights-477E9D?style=for-the-badge&logo=huggingface&logoColor=white)](#model-zoo)
 [![License](https://img.shields.io/badge/License-Apache%202.0-D9692B?style=for-the-badge&logo=apache&logoColor=white)](#license)
 
-[Inference](docs/INFERENCE.md) · [Training](docs/TRAINING.md) · [Data](docs/DATA.md) · [Evaluation](docs/EVAL.md)
+[Inference](docs/INFERENCE.md) · [Training](docs/TRAINING.md) · [Data](docs/DATA.md) · [Evaluation](docs/EVAL.md) · [Citation](#citation)
 
 </div>
 
@@ -149,12 +149,19 @@ Original Uspace code is licensed under [Apache 2.0](LICENSE). The bundled VGGT c
 overlay have separate non-commercial licenses. See [Third-party notices](THIRD_PARTY_NOTICES.md) for their terms.
 Model weights and datasets are subject to their respective licenses.
 
+<a id="citation"></a>
+
 ## 📖 Citation
 
 ```bibtex
 @misc{guan2026uspace,
-  title   = {One Native MLLM to Unify Streaming Spatial Reasoning and Reconstruction},
-  author  = {Guan, Yiran and Wang, Cheng and Liu, Yuhan and Fu, Pei and Luo, Zhenbo and Luan, Jian and Liang, Dingkang and Bai, Xiang},
-  year    = {2026}
+  title         = {One Native {MLLM} to Unify Streaming Spatial Reasoning and Reconstruction},
+  author        = {Guan, Yiran and Wang, Cheng and Liu, Yuhan and Fu, Pei and
+                   Luo, Zhenbo and Luan, Jian and Liang, Dingkang and Bai, Xiang},
+  year          = {2026},
+  eprint        = {2612.41456},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.41456}
 }
 ```
