@@ -1,6 +1,6 @@
 /* Uspace project page. Needs static/js/vendor/gsap.min.js + ScrollTrigger.min.js (vendored, works from file://)
    and static/js/cloud.js. Sections:
-     CONFIG   links + BibTeX from window.USPACE_CONFIG (top of index.html), copy button
+     CONFIG   links from window.USPACE_CONFIG (top of index.html), copy button
      CHROME   navigation bar (dark over the stage, light over the body, current section) and reveal-on-scroll;
               runs without GSAP
      STREAM   one GSAP timeline in "stream seconds" drives frames, depth sweeps, dialogue, reel and the WebGL
@@ -24,7 +24,6 @@
     else { a.classList.add("soon"); a.setAttribute("aria-disabled", "true"); a.removeAttribute("href"); }
   });
   var bib = $("#bibtex-text");
-  if (bib && cfg.arxivId) bib.textContent = bib.textContent.replace(/\n  year /, "\n  eprint  = {" + cfg.arxivId + "},\n  archivePrefix = {arXiv},\n  year ");
   var copyBtn = $("#copy-bibtex");
   if (copyBtn && bib) copyBtn.addEventListener("click", function () {
     var text = bib.textContent;
