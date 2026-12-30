@@ -129,6 +129,10 @@ tools/          checkpoint export, inference self-test, per-frame latency (time_
 
 Run `python tools/selftest_infer.py` to check the inference API on CPU with a synthetic engine.
 
+## 🌟 Community Projects
+
+* **[uspace-mlx](https://github.com/vanch007/uspace-mlx)** — Pure Apple Silicon MLX port of Uspace-4B (zero PyTorch, CUDA, or Triton at runtime; Apache-2.0). Supports BF16, 8-bit, and 4-bit inference on macOS unified memory with verified PyTorch numerical parity (`0.314%–0.318%` depth error on BF16/8-bit + FP32 heads) and `375–407 ms/frame` streaming latency on M3 Max 128GB. See [#3](https://github.com/H-EmbodVis/Uspace/issues/3) for full benchmarks and the `ResidualConvUnit` in-place ReLU parity note.
+
 ## 👍 Acknowledgement
 
 Uspace builds on [Qwen3.5](https://huggingface.co/Qwen/Qwen3.5-4B) (backbone and processor); `model/*qwen3_vl.py`
